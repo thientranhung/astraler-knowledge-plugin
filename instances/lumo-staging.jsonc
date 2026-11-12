@@ -1,4 +1,4 @@
-// Staging KB Prj for the test project Lumo (a dummy app; no Spark data). Not a production project KB.
+// Staging project knowledge base for the test project Lumo (a dummy app; no Spark data). Not a production project KB.
 // workers_dev only, no custom domain.
 // Deploy: npx wrangler deploy -c ../instances/lumo-staging.jsonc  (from workers/project-knowledge/worker). Secret: wrangler secret put API_KEY -c ../instances/lumo-staging.jsonc
 {
@@ -14,8 +14,8 @@
     "KB_NAME": "Lumo",
     "KB_DESCRIPTION": "Knowledge of the Lumo app (test project): PRD, cards, decisions, open issues, taxonomy. Ask here about Lumo; ask astra-mobile-knowledge for how PMs work."
   },
-  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "22399b0ed3dd45b7a1ee121508b04aad" }],
-  "d1_databases": [{ "binding": "DB", "database_name": "astra-lumo-knowledge-staging", "database_id": "548680c6-fed2-447a-aace-5df86e870a61", "migrations_dir": "../worker/migrations" }],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "71d49591f41340fcbf0dc39f7331bb6f" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "astra-lumo-knowledge-staging", "database_id": "d4e1414a-8e01-46f1-88b1-fc4e5db6602e", "migrations_dir": "../worker/migrations" }],
   "r2_buckets": [{ "binding": "RAW", "bucket_name": "astra-lumo-knowledge-staging-raw" }],
   "vectorize": [{ "binding": "VECTORS", "index_name": "astra-lumo-knowledge-staging-bge-m3" }],
   "ai": { "binding": "AI" },

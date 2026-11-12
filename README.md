@@ -1,11 +1,10 @@
-# kb-prj: the Worker behind every project KB (KB Prj)
+# workers/project-knowledge: the Worker behind every project knowledge base
 
 One Worker codebase, one **deployment per project** (`https://<slug>.knowledge.astraler.com`, MCP `astra-<slug>-knowledge`), each with its own
 D1, Vectorize, R2, KV and keys. It holds the project's second brain (what the project's PM pushes with `knowledge.py`) and answers the
-project team through MCP. The company KB (KB PM, `astra-mobile-knowledge`) is a different deployment in the repo
-`astraler-pm-knowledge-base`; nothing here touches it. Contract: `docs/proposals/kb-api-v3.md`.
+project team through MCP. The PM knowledge base (`astra-mobile-knowledge`) is a different deployment, in `../../knowledge/`; nothing here touches it. Contract: `docs/proposals/kb-api-v3.md`.
 
-This folder sits at the repo root, outside `plugins/`, so it never ships with the plugin.
+This folder sits outside `plugins/`, so it never ships with the plugin. The Tech lead runs it.
 
 ```
 worker/src/index.ts       routes, MCP, OAuth sign-in (one file)

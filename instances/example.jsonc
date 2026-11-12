@@ -1,0 +1,27 @@
+// KB Prj instance TEMPLATE: copy to instances/<slug>.jsonc for a new project and replace every <slug> / <Name>.
+// One file per project: its own Worker, D1, Vectorize, R2 and KV, so one project can never see or crowd another (or the company KB, astra-mobile-knowledge).
+// Naming rule: astra-<slug>-knowledge for the Worker, D1 and R2; astra-<slug>-knowledge-bge-m3 for Vectorize.
+// Leave every id empty until the resource exists (wrangler d1 create, vectorize create --dimensions=1024 --metric=cosine,
+// kv namespace create, r2 bucket create), then paste the ids in. Always deploy with -c: npx wrangler deploy -c ../instances/<slug>.jsonc
+// Secret: npx wrangler secret put API_KEY -c ../instances/<slug>.jsonc   (the admin key of this instance, used by scripts/admin.mjs)
+{
+  "name": "astra-<slug>-knowledge",
+  "account_id": "0f7fa74ae540cbcece2a4bbeba3d1660", // the company account; pinned so wrangler never falls back to a personal account
+  "main": "../worker/src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"], // the second flag turns on OAuth client metadata documents
+  "workers_dev": false,
+  "routes": [{ "pattern": "<slug>.knowledge.astraler.com", "custom_domain": true }],
+  "vars": {
+    "BASE_URL": "https://<slug>.knowledge.astraler.com",
+    "KB_KIND": "project",
+    "KB_NAME": "<Name>",
+    "KB_DESCRIPTION": "Knowledge of the <Name> app: PRDs, decisions, open issues, taxonomy. Ask here about this app; ask astra-mobile-knowledge for how PMs work (playbooks, data reading)."
+  },
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "astra-<slug>-knowledge", "database_id": "", "migrations_dir": "../worker/migrations" }],
+  "r2_buckets": [{ "binding": "RAW", "bucket_name": "astra-<slug>-knowledge-raw" }],
+  "vectorize": [{ "binding": "VECTORS", "index_name": "astra-<slug>-knowledge-bge-m3" }],
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}

@@ -1,6 +1,6 @@
 // Pure helpers for the knowledge gateway: no bindings, so they are unit-tested directly.
 //
-// Key layout (knowledge/ai-search/rules.md): a short document is one item, `co/pm/std/prd-guideline.md`;
+// Key layout (astraler-pm-knowledge-base: ai-search/rules.md): a short document is one item, `co/pm/std/prd-guideline.md`;
 // a long one is split into parts `co/pm/std/prd-guideline/01-context.md`, `02-….md`, … Every part starts
 // with a header block: `# <title> — <section>` and `> **<type> · <scope> · v<version> · <status> · <date> · phần i/n**`.
 

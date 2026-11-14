@@ -20,7 +20,7 @@ slug and the `knowledge/` folder):
 | Prepare, split, upload and evaluate batches | the knowledge admin (anh Thiện) only; needs a Cloudflare token | `/astraler-knowledge-ingest` |
 
 Split out on 2026-11-14 from `astra-mobile-method` (`/Users/tranthien/Documents/5.GITHUB/astra-mobile-method`),
-where these pieces were first built and measured. Design history there: `docs/proposals/mot-kho-kien-thuc.md`.
+where these pieces were first built and measured. Design history: `docs/history/mot-kho-kien-thuc.md`.
 
 ## Layout
 
@@ -39,7 +39,14 @@ plugins/astraler-knowledge/
   project/tests/
   ingest/scripts/                   common.py, prepare.py, upload.py, eval.py, eval41.py
 docs/CONTRACT.md                    what this plugin reads from a document (the seam with astraler-documents)
+docs/history/                       design proposals moved from astra-mobile-method (superseded; kept as history)
+workers/knowledge-gateway/          the MCP Worker `astra-knowledge` (knowledge.astraler.com/mcp); vitest + tsc
+workers/project-knowledge/          the old per-project Worker (only Lumo staging; `knowledge.py push/pull-questions`)
 ```
+
+The Workers came from `astra-mobile-method` on 2026-11-14 via `git subtree`. Deploying them (`wrangler`) is the
+admin's job, like uploading. `wrangler.jsonc` holds ids, never secrets. When a tool name changes or a tool is
+added, tell the `astra-mobile-method` session: its `scripts/knowledge-tools.json` lists the tool names.
 
 ## Boundaries: what this plugin deliberately does not know
 
@@ -81,7 +88,7 @@ one. A folder with an older `astra-mobile-method` install may still see the old 
 (`pm.kb.astraler.com`) with the same tool names.
 
 The admin data moved to `~/Documents/5.GITHUB/astraler-pm-knowledge-base` (`ai-search/` at its root) on
-2026-11-14. The Worker (`workers/knowledge-gateway/`) is still in `astra-mobile-method`.
+2026-11-14. The Workers moved here the same day (`workers/`).
 
 ## Tests
 
@@ -89,6 +96,11 @@ The admin data moved to `~/Documents/5.GITHUB/astraler-pm-knowledge-base` (`ai-s
 uv run --with pytest --with pyyaml pytest -q plugins/astraler-knowledge/project/tests plugins/astraler-knowledge/ingest/tests
 claude plugin validate .
 claude plugin validate plugins/astraler-knowledge
+(cd workers/knowledge-gateway && npm ci && npx vitest run && npx tsc --noEmit)
+(cd workers/project-knowledge/worker && npm ci && npx vitest run)
 ```
+
+Known (2026-11-14): `project-knowledge` "recent_changes" test fails; its changelog fixture is dated 2026-11-12
+and the check filters by `since: now`. Pre-existing, came with the move.
 
 Unit tests only. No test or check calls Cloudflare (`upload.py`, `eval.py`, `eval41.py` spend quota or publish).

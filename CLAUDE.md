@@ -69,12 +69,12 @@ A plugin update replaces the plugin folder, so nothing is written there.
 - Skills and docs are English; reply to the user in their language.
 - Every skill is named `astraler-knowledge-<name>`.
 
-## Until the cut-over
+## After the cut-over (2026-11-14)
 
-`astra-mobile-method` still carries its own copies (MCP `astra-mobile-knowledge` → `pm.kb.astraler.com`, the
-`astra-mobile-project-knowledge`/`-knowledge-search`/`-knowledge-ingest` skills, its `knowledge.py`). A project
-with both plugins sees two knowledge servers with the same tool names. At cut-over those pieces are removed
-from the mobile plugin (needs anh Thiện's yes) and this plugin is the only one.
+`astra-mobile-method` no longer carries a knowledge server, skill, agent or `knowledge.py` (removed in its
+v3.0.0-alpha.4) and calls this plugin's names; `astra-mobile-team` is being retired. This plugin is the only
+one. A folder with an older `astra-mobile-method` install may still see the old server `astra-mobile-knowledge`
+(`pm.kb.astraler.com`) with the same tool names.
 
 The Worker (`workers/knowledge-gateway/`) and the admin data (`knowledge/ai-search/`) stay in
 `astra-mobile-method` for now.

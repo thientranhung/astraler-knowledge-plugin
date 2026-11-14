@@ -1,7 +1,7 @@
 ---
 name: astraler-knowledge-project
 description: Build and keep a project's second brain, its own knowledge (the `knowledge/` folder in the project repo) from the master template. `init` creates knowledge/ for a project, `update` has the knowledge keeper agent read the sources and draft cards with section-level citations, `status` lists what changed in the sources and what is not read yet, `ask` answers from the project's knowledge first and Astraler's company knowledge second, `push` packs the approved changes into a batch for Astraler knowledge (knowledge.astraler.com), which the knowledge admin uploads for the whole team and other MCP clients. Use when a project's owner starts its knowledge, after editing PRDs or other project documents, or before telling the team the knowledge is ready.
-argument-hint: "init [--source <folder>] | update | status | ask <question> | push"
+argument-hint: "init [--source <folder>] [--project <slug>] | update | status | ask <question> | push"
 ---
 
 # A project's knowledge
@@ -29,6 +29,7 @@ upload it: `push` packs a batch, and the knowledge admin prepares and uploads it
 /astraler-knowledge-project                            # no argument: do the next step (build, or status)
 /astraler-knowledge-project init                       # create knowledge/ in this project from the master template
 /astraler-knowledge-project init --source docs/v3      # same, naming the source folder
+/astraler-knowledge-project init --project lumo        # same, naming the slug (a domain plugin's setup passes it)
 /astraler-knowledge-project update                     # keeper reads new and changed sources, drafts cards
 /astraler-knowledge-project status                     # what changed, what is not read, ledger errors
 /astraler-knowledge-project ask <question>             # answer from knowledge/, then company knowledge
@@ -43,9 +44,9 @@ This skill's base directory is shown when it loads. From it:
 - the script is `../../project/scripts/knowledge.py`, run as `uv run --quiet --script <path> <command>`;
 - the keeper agent is `astraler-knowledge-keeper` (subagent type `astraler-knowledge:astraler-knowledge-keeper`).
 
-Resolve the script path once and reuse it. Every hash in `knowledge/` comes from this script. Until the
-cut-over the `astra-mobile-method` plugin carries an older copy of the script: never mix the two in one
-project, and use this one.
+Resolve the script path once and reuse it. Every hash in `knowledge/` comes from this script. An
+`astra-mobile-method` plugin older than 3.0.0-alpha.4 carries an older copy of the script: never mix the two in
+one project, and use this one.
 
 ## Workflow
 
@@ -69,7 +70,7 @@ the slug. Run it directly for any other project.
    (`/mcp` → `astraler-knowledge` → Authenticate with the team key), and carry on. `knowledge/` can be built
    without it, but the slug cannot be checked, so say that the slug check is still to do.
 2. Work in the project root, the folder Claude Code runs from. The project slug: if
-   `knowledge/knowledge.yaml` exists, its `project:`; if the caller passed one, that; otherwise ask the PM
+   `knowledge/knowledge.yaml` exists, its `project:`; if the caller passed one (`--project <slug>`), that; otherwise ask the PM
    once for a slug (lower case, digits, dashes), suggesting the folder name. The slug is the project's id
    in Astraler knowledge: everything this project publishes is keyed `prj/<slug>/…`, and the team searches
    it with `scope: "<slug>"`.

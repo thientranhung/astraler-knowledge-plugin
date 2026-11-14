@@ -84,8 +84,8 @@ là cái gật của anh.
 - Chưa cài thử vào dự án nào.
 - `CONTRACT.md` còn là draft, chờ bàn với astraler-documents.
 - Export ghi `file_goc` theo tên thư mục `ai-search`: đổi tên thư mục dữ liệu thì sửa ở `knowledge.py`.
-- Cut-over: anh đã gật (2026-11-14); phiên astra-mobile-method đang gỡ các phần kho bên đó. Gỡ xong thì sửa các
-  câu "until the cut-over" trong skill project/search, `CLAUDE.md` ("Until the cut-over").
+- Cut-over xong (astra-mobile-method 0a24638, v3.0.0-alpha.4). Skill đã sửa. Còn mục "Until the cut-over" trong
+  `CLAUDE.md`: chờ anh gật mới sửa. `astra-mobile-team` (`/astra-mobile-ask`) vẫn đọc pm.kb.astraler.com, chờ anh quyết.
 - Dữ liệu (`knowledge/ai-search/`) và Worker vẫn ở astra-mobile-method; chuyển hay không anh chưa quyết.
 
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

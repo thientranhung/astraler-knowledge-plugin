@@ -111,9 +111,9 @@ Say what the server said and never present an error as "no results".
 
 - **Not signed in, or access refused:** say it once, with how: `/mcp` → `astraler-knowledge` → Authenticate,
   with the team key from the knowledge admin. Never ask the asker to paste the key into the chat.
-- **Two knowledge servers with the same tool names.** Until the cut-over, a folder that also has the
-  `astra-mobile-method` plugin sees its older server too. This skill uses only `astraler-knowledge`. Do not
-  try another server to get around an error.
+- **Another server with the same tool names.** Another plugin may bring an older knowledge server with the
+  same tool names (`astra-mobile-team` still reads the old PM knowledge base). This skill uses only
+  `astraler-knowledge`. Do not try another server to get around an error.
 
 **When not to use:** to build or update a project's knowledge, `/astraler-knowledge-project`. To load
 documents into Astraler knowledge, `/astraler-knowledge-ingest` (knowledge admin only). A domain plugin such

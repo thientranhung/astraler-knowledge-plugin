@@ -1,0 +1,24 @@
+{
+  "name": "astraler-knowledge",
+  "owner": {
+    "name": "Astraler Technology"
+  },
+  "metadata": {
+    "description": "Astraler knowledge: ask the company's one knowledge base, build a project's knowledge, and (for the knowledge admin) prepare and upload batches."
+  },
+  "plugins": [
+    {
+      "name": "astraler-knowledge",
+      "source": "./plugins/astraler-knowledge",
+      "description": "Ask Astraler knowledge (knowledge.astraler.com) from any project, build a project's knowledge/ folder with section-level citations, and pack batches for the knowledge admin to upload.",
+      "version": "0.1.0",
+      "category": "productivity",
+      "keywords": [
+        "knowledge",
+        "search",
+        "mcp",
+        "astraler"
+      ]
+    }
+  ]
+}

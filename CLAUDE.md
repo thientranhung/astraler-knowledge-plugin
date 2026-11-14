@@ -1,0 +1,88 @@
+# CLAUDE.md
+
+## What this repo is
+
+**astraler-knowledge**: the Claude Code plugin for **Astraler knowledge**, the company's one knowledge base
+(Cloudflare AI Search, namespace `astraler`, instance `kb-mobile`, served by the MCP Worker `astra-knowledge` at
+`https://knowledge.astraler.com/mcp`). It can be installed into any project folder, not only mobile ones.
+
+It does three jobs:
+
+| Job | Who | Skill |
+|---|---|---|
+| Ask Astraler knowledge (search, read a section, read a document, list) | everyone: PMs, developers, designers, backend, QA | `/astraler-knowledge-search` |
+| Build a project's knowledge in its `knowledge/` folder and pack a batch for upload | the project's owner (a PM) | `/astraler-knowledge-project` (+ agent `astraler-knowledge-keeper`) |
+| Prepare, split, upload and evaluate batches | the knowledge admin (anh Thiện) only; needs a Cloudflare token | `/astraler-knowledge-ingest` |
+
+Split out on 2026-11-14 from `astra-mobile-method` (`/Users/tranthien/Documents/5.GITHUB/astra-mobile-method`),
+where these pieces were first built and measured. Design history there: `docs/proposals/mot-kho-kien-thuc.md`.
+
+## Layout
+
+```
+.claude-plugin/marketplace.json     marketplace "astraler-knowledge", one plugin
+plugins/astraler-knowledge/
+  .claude-plugin/plugin.json
+  .mcp.json                         one server: "astraler-knowledge" → https://knowledge.astraler.com/mcp
+  skills/astraler-knowledge-search/
+  skills/astraler-knowledge-project/
+  skills/astraler-knowledge-ingest/
+  agents/astraler-knowledge-keeper.md
+  project/scripts/knowledge.py      THE canonical copy from 2026-11-14 (section hashes are computed here only)
+  project/template/                 the master template for a project's knowledge/
+  project/tests/
+  ingest/scripts/                   common.py, prepare.py, upload.py, eval.py, eval41.py
+docs/CONTRACT.md                    what this plugin reads from a document (the seam with astraler-documents)
+```
+
+## Boundaries: what this plugin deliberately does not know
+
+- **How a project is organised inside `prj/<slug>/`.** The plugin knows only the key rule:
+  `co/…` for company knowledge, `prj/<slug>/kn/…` for the project's knowledge cards, `prj/<slug>/src/…` for
+  source documents. Any finer tree (the mobile SPARK tree `1-str/2-prd/3-biz/4-dat/9-arc`) comes from the
+  admin's data folder (`slugs.yaml`) or from a domain plugin such as `astra-mobile-method`. Mention SPARK only
+  as an example of such a layout.
+- **How documents are written.** Frontmatter fields, document types and docs-site rules belong to the
+  `astraler-documents` plugin (`/Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-document`, being built).
+  This plugin only *reads* the fields listed in `docs/CONTRACT.md`. That file is a draft until both sides
+  agree on it.
+- **Mobile project context.** No `astraler-pm` MCP, no `get_project_context`, no stages. The project slug
+  comes from `knowledge/knowledge.yaml` (`project:`), else the PM is asked once.
+
+## Data lives outside the plugin
+
+A plugin update replaces the plugin folder, so nothing is written there.
+- Project side: `knowledge/` and `knowledge-outbox/<slug>-<date>/` in the project's working folder.
+- Admin side: the data folder with `brief.yaml` (today `astra-mobile-method/knowledge/ai-search/`). Found from
+  `ASTRALER_KNOWLEDGE_ROOT` (old name `ASTRA_KNOWLEDGE_ROOT` still read), else the cwd or `./knowledge/ai-search`
+  or `./ai-search`, the first that holds `brief.yaml`.
+
+## Rules
+
+- Uploading is publishing. Nothing is uploaded, deleted, pruned or reconfigured on AI Search without the
+  admin's yes. Tokens are read inside the command and never printed.
+- Never invent or change a number or decision from a source.
+- Never write to the Confluence space SPARK; never touch Spark's production `kb/`. Test with the fake project
+  Lumo (`~/Documents/2.DEV/kb-sandbox/lumo`).
+- Skills and docs are English; reply to the user in their language.
+- Every skill is named `astraler-knowledge-<name>`.
+
+## Until the cut-over
+
+`astra-mobile-method` still carries its own copies (MCP `astra-mobile-knowledge` → `pm.kb.astraler.com`, the
+`astra-mobile-project-knowledge`/`-knowledge-search`/`-knowledge-ingest` skills, its `knowledge.py`). A project
+with both plugins sees two knowledge servers with the same tool names. At cut-over those pieces are removed
+from the mobile plugin (needs anh Thiện's yes) and this plugin is the only one.
+
+The Worker (`workers/knowledge-gateway/`) and the admin data (`knowledge/ai-search/`) stay in
+`astra-mobile-method` for now.
+
+## Tests
+
+```bash
+uv run --with pytest --with pyyaml pytest -q plugins/astraler-knowledge/project/tests plugins/astraler-knowledge/ingest/tests
+claude plugin validate .
+claude plugin validate plugins/astraler-knowledge
+```
+
+Unit tests only. No test or check calls Cloudflare (`upload.py`, `eval.py`, `eval41.py` spend quota or publish).

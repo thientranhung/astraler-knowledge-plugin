@@ -1,0 +1,42 @@
+# Project knowledge config. Everything specific to this project lives here, not in the README
+# or the keeper agent. Paths are relative to the project root (the folder holding knowledge/).
+project: {{project}}
+kb_version: 0.1.0            # the one version of this knowledge base; cards carry only `updated`
+# Team rule: everything pushed to the KB is English (sources, cards, ledgers, CHANGELOG). People
+# ask in Vietnamese; the model translates the question. knowledge.py check and push refuse other text.
+# A Vietnamese original can stay in the repo as a translation (listed below), never pushed.
+canonical_lang: {{lang}}
+
+sources:                     # folders the keeper reads; `exclude` matches any path part
+{{sources}}
+
+publish:                     # Astraler knowledge (Cloudflare AI Search, instance kb-mobile), folder prj/{{project}}/.
+  target: astraler-knowledge #   `knowledge.py export` packs a batch; the knowledge admin uploads it.
+  prefix: prj/{{project}}/   #   A `url:` line here means the project still has its own Worker (legacy, e.g. Lumo staging).
+
+translations: []             # e.g. - lang: vi / path: docs/v3/vi (kept for people, checked for drift, never pushed)
+
+# Source frontmatter `status:` value -> maturity code. Anything not listed is `unknown`,
+# and the card keeps the raw value in `source_status`.
+status_map:
+  draft: draft
+  nháp: draft
+  review: review
+  gửi duyệt: review
+  final: final
+  chốt: final
+  superseded: superseded
+  archived: superseded
+  identified: draft          # stages of a PRD pipeline (example labels; add your documents' own)
+  drafting: draft
+  ready for dev: final
+  handed off: final
+
+never_ingest:                # described in words; the keeper refuses these even if a source folder holds them
+  - build output
+  - secrets (.env*, keys, passwords)
+  - archived files
+  - real user data (test selfies, exports)
+
+people:                      # roles the keeper names when something needs a decision
+  decides: PM                # who closes open points

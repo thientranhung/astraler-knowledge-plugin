@@ -82,6 +82,8 @@ là cái gật của anh.
 
 - Repo đã commit lần đầu (2026-11-14), chưa có remote.
 - Chưa cài thử vào dự án nào.
+- v0.2.0: skill mới `/astraler-knowledge-init` (kiểm đăng nhập, slug, tạo `knowledge/`); `init` trong skill project
+  giữ làm lối tắt. Chưa thử trên Lumo.
 - `CONTRACT.md` còn là draft, chờ bàn với astraler-documents.
 - Export ghi `file_goc` theo tên thư mục `ai-search`: đổi tên thư mục dữ liệu thì sửa ở `knowledge.py`.
 - Cut-over xong (astra-mobile-method 0a24638, v3.0.0-alpha.4). Skill đã sửa. Còn mục "Until the cut-over" trong

@@ -5,6 +5,7 @@ The Claude Code plugin for **Astraler knowledge**, the company's one knowledge b
 
 | Skill | For | Does |
 |---|---|---|
+| `/astraler-knowledge-init` | everyone, once | Checks the sign-in to Astraler knowledge; for a project owner, settles the project's slug (`prj/<slug>/`) and creates its `knowledge/` folder |
 | `/astraler-knowledge-search <question>` | everyone | Asks Astraler knowledge: company knowledge and the project's knowledge, kept apart, each fact with its source, version and status |
 | `/astraler-knowledge-project` | a project's owner | Builds the project's knowledge in its `knowledge/` folder (agent `astraler-knowledge-keeper`) and packs a batch for upload |
 | `/astraler-knowledge-ingest` | the knowledge admin | Prepares, splits, uploads and evaluates batches. Needs a Cloudflare token |
@@ -18,8 +19,9 @@ In Claude Code, from the project folder:
 /plugin install astraler-knowledge@astraler-knowledge --scope project
 ```
 
-Then sign in once: `/mcp` → `astraler-knowledge` → Authenticate, with the team key from the knowledge admin.
-The plugin holds no key.
+Then run `/astraler-knowledge-init`. It checks the sign-in (`/mcp` → `astraler-knowledge` → Authenticate,
+with the team key from the knowledge admin; the plugin holds no key) and, for a project owner, sets up the
+project.
 
 ## Develop
 

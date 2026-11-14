@@ -1,6 +1,6 @@
 ---
 name: astraler-knowledge-project
-description: Build and keep a project's second brain, its own knowledge (the `knowledge/` folder in the project repo) from the master template. `init` creates knowledge/ for a project, `update` has the knowledge keeper agent read the sources and draft cards with section-level citations, `status` lists what changed in the sources and what is not read yet, `ask` answers from the project's knowledge first and Astraler's company knowledge second, `push` packs the approved changes into a batch for Astraler knowledge (knowledge.astraler.com), which the knowledge admin uploads for the whole team and other MCP clients. Use when a project's owner starts its knowledge, after editing PRDs or other project documents, or before telling the team the knowledge is ready.
+description: Build and keep a project's second brain, its own knowledge (the `knowledge/` folder in the project repo) from the master template. `init` (now `/astraler-knowledge-init`) creates knowledge/ for a project, `update` has the knowledge keeper agent read the sources and draft cards with section-level citations, `status` lists what changed in the sources and what is not read yet, `ask` answers from the project's knowledge first and Astraler's company knowledge second, `push` packs the approved changes into a batch for Astraler knowledge (knowledge.astraler.com), which the knowledge admin uploads for the whole team and other MCP clients. Use when a project's owner starts its knowledge, after editing PRDs or other project documents, or before telling the team the knowledge is ready.
 argument-hint: "init [--source <folder>] [--project <slug>] | update | status | ask <question> | push"
 ---
 
@@ -27,9 +27,7 @@ upload it: `push` packs a batch, and the knowledge admin prepares and uploads it
 
 ```
 /astraler-knowledge-project                            # no argument: do the next step (build, or status)
-/astraler-knowledge-project init                       # create knowledge/ in this project from the master template
-/astraler-knowledge-project init --source docs/v3      # same, naming the source folder
-/astraler-knowledge-project init --project lumo        # same, naming the slug (a domain plugin's setup passes it)
+/astraler-knowledge-project init [--source …] [--project …]   # shortcut for /astraler-knowledge-init
 /astraler-knowledge-project update                     # keeper reads new and changed sources, drafts cards
 /astraler-knowledge-project status                     # what changed, what is not read, ledger errors
 /astraler-knowledge-project ask <question>             # answer from knowledge/, then company knowledge
@@ -55,42 +53,16 @@ one project, and use this one.
 The PM should not have to know the subcommands. With no argument, find where the project is and do
 the next thing, saying in one line what that is:
 
-1. No `knowledge/` → **init**, then the first **update**, then offer **push**.
+1. No `knowledge/` → `/astraler-knowledge-init`, then the first **update**, then offer **push**.
 2. `knowledge/` exists → **status**, and offer **update** or **push** if it shows work to do.
 
 Nothing has to be created or connected first: no Tech lead step, no project Worker, no project key.
 
 ### init
 
-A domain plugin such as `astra-mobile-method` may run this at the end of its own project setup and pass
-the slug. Run it directly for any other project.
-
-1. Check the connection to Astraler knowledge: call `list_documents` (no scope) on the `astraler-knowledge`
-   server. If the tool is missing or fails, the server is not signed in: tell the PM how, once
-   (`/mcp` → `astraler-knowledge` → Authenticate with the team key), and carry on. `knowledge/` can be built
-   without it, but the slug cannot be checked, so say that the slug check is still to do.
-2. Work in the project root, the folder Claude Code runs from. The project slug: if
-   `knowledge/knowledge.yaml` exists, its `project:`; if the caller passed one (`--project <slug>`), that; otherwise ask the PM
-   once for a slug (lower case, digits, dashes), suggesting the folder name. The slug is the project's id
-   in Astraler knowledge: everything this project publishes is keyed `prj/<slug>/…`, and the team searches
-   it with `scope: "<slug>"`.
-3. If the connection works, look for the slug in what `list_documents` returned (keys under `prj/<slug>/`).
-   Found: ask the PM whether this is that project, already in Astraler knowledge (keep the slug; later
-   batches add to and update `prj/<slug>/`), or a different project (pick another slug). Never pick for
-   the PM. Not found: the slug is new; say so.
-4. If `knowledge/` exists, do not overwrite it. Run `knowledge.py check` and report how it differs from the
-   template (missing `knowledge.yaml`, old status labels, `gaps.md` instead of `questions.md`, card-level
-   `kb_version`). Offer `init --force`, which only adds missing files. Converting an existing folder is
-   the PM's call, made file by file.
-5. Find the source folder: the `--source` argument, otherwise ask the PM, suggesting the folder
-   with the most `.md` files that carry a `status:` frontmatter. Then run
-   `knowledge.py init . --project <slug> --source <folder> --lang <vi|en>`.
-6. `knowledge.py init` prints suggested `exclude` and `translations` entries: folders with no document
-   that carries a status (images, diagrams), archived files grouped by prefix, and language
-   folders such as `en/`. Show them to the PM by name and, once the PM agrees, write them into
-   `knowledge/knowledge.yaml`. Also ask the PM to check the status map, since their documents may use labels
-   that are not in it.
-7. Next step: `/astraler-knowledge-project update`.
+Moved to its own skill on 2026-11-14: `/astraler-knowledge-init` connects to Astraler knowledge, settles the
+slug and creates `knowledge/`. `init` here, with or without `--source` and `--project`, is kept as a
+shortcut: read `../astraler-knowledge-init/SKILL.md` and follow it with the same arguments.
 
 ### update
 

@@ -6,7 +6,8 @@
 (Cloudflare AI Search, namespace `astraler`, instance `kb-mobile`, served by the MCP Worker `astra-knowledge` at
 `https://knowledge.astraler.com/mcp`). It can be installed into any project folder, not only mobile ones.
 
-It does three jobs:
+It does three jobs, after a first run of `/astraler-knowledge-init` (sign-in check; for a project owner, the
+slug and the `knowledge/` folder):
 
 | Job | Who | Skill |
 |---|---|---|
@@ -24,6 +25,7 @@ where these pieces were first built and measured. Design history there: `docs/pr
 plugins/astraler-knowledge/
   .claude-plugin/plugin.json
   .mcp.json                         one server: "astraler-knowledge" → https://knowledge.astraler.com/mcp
+  skills/astraler-knowledge-init/
   skills/astraler-knowledge-search/
   skills/astraler-knowledge-project/
   skills/astraler-knowledge-ingest/

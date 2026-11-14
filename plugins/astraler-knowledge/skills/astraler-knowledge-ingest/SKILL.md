@@ -21,7 +21,7 @@ deleted or reconfigured without the admin's yes.**
 | Thing | Where |
 |---|---|
 | Scripts (this plugin) | `../../ingest/scripts/` from this skill's base directory: `prepare.py`, `upload.py`, `eval.py`, `eval41.py`, `common.py` |
-| Data (the admin's data folder, never the plugin folder) | The folder that holds `brief.yaml` (today `knowledge/ai-search/` in the `astra-mobile-method` repo): `brief.yaml` (target, 5 metadata fields), `slugs.yaml` (the folder codes used under `prj/<slug>/`), `rules.md`, `manifest.template.csv`, `sources/<batch>/` (originals, not committed), `batches/<batch>/`, `kb-mobile/` (generated key tree), `eval/questions.yaml` |
+| Data (the admin's data folder, never the plugin folder) | The folder that holds `brief.yaml` (today `ai-search/` in the `astraler-pm-knowledge-base` repo, which pulls the PM documents; earlier `knowledge/ai-search/` in `astra-mobile-method`): `brief.yaml` (target, 5 metadata fields), `slugs.yaml` (the folder codes used under `prj/<slug>/`), `rules.md`, `manifest.template.csv`, `sources/<batch>/` (originals, not committed), `batches/<batch>/`, `kb-mobile/` (generated key tree), `eval/questions.yaml` |
 | Search, for clients | MCP server `astraler-knowledge`, `https://knowledge.astraler.com/mcp` (Worker `astra-knowledge`; its code stays in the `astra-mobile-method` repo, `workers/knowledge-gateway/`): `search_knowledge` (with `scope`), `get_section`, `get_document`, `list_documents` |
 
 Resolve the scripts folder once (`<scripts>` below) and reuse it. `common.py` finds the data folder: the first of

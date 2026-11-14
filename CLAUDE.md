@@ -55,7 +55,7 @@ docs/CONTRACT.md                    what this plugin reads from a document (the 
 
 A plugin update replaces the plugin folder, so nothing is written there.
 - Project side: `knowledge/` and `knowledge-outbox/<slug>-<date>/` in the project's working folder.
-- Admin side: the data folder with `brief.yaml` (today `astra-mobile-method/knowledge/ai-search/`). Found from
+- Admin side: the data folder with `brief.yaml` (today `ai-search/` in the `astraler-pm-knowledge-base` repo). Found from
   `ASTRALER_KNOWLEDGE_ROOT` (old name `ASTRA_KNOWLEDGE_ROOT` still read), else the cwd or `./knowledge/ai-search`
   or `./ai-search`, the first that holds `brief.yaml`.
 
@@ -72,12 +72,12 @@ A plugin update replaces the plugin folder, so nothing is written there.
 ## After the cut-over (2026-11-14)
 
 `astra-mobile-method` no longer carries a knowledge server, skill, agent or `knowledge.py` (removed in its
-v3.0.0-alpha.4) and calls this plugin's names; `astra-mobile-team` is being retired. This plugin is the only
+v3.0.0-alpha.4) and calls this plugin's names; `astra-mobile-team` was removed. This plugin is the only
 one. A folder with an older `astra-mobile-method` install may still see the old server `astra-mobile-knowledge`
 (`pm.kb.astraler.com`) with the same tool names.
 
-The Worker (`workers/knowledge-gateway/`) and the admin data (`knowledge/ai-search/`) stay in
-`astra-mobile-method` for now.
+The admin data moved to `~/Documents/5.GITHUB/astraler-pm-knowledge-base` (`ai-search/` at its root) on
+2026-11-14. The Worker (`workers/knowledge-gateway/`) is still in `astra-mobile-method`.
 
 ## Tests
 

@@ -27,7 +27,7 @@ Trả lời anh bằng tiếng Việt, gọn, xưng em. Skill, agent, docs trong
 | Plugin này | `plugins/astraler-knowledge/` (skills, agents, `project/`, `ingest/`, `.mcp.json`) |
 | Nguồn gốc, lịch sử thiết kế, số đo | `/Users/tranthien/Documents/5.GITHUB/astra-mobile-method`: `docs/proposals/mot-kho-kien-thuc.md` |
 | Worker MCP (tên tool, tham số, `scope`) | `astra-mobile-method/workers/knowledge-gateway/src/index.ts`, `logic.ts`. Chỉ đọc |
-| Dữ liệu nạp của anh | `astra-mobile-method/knowledge/ai-search/` (`brief.yaml`, `slugs.yaml`, batches, eval). Chỉ đọc |
+| Dữ liệu nạp của anh | `~/Documents/5.GITHUB/astraler-pm-knowledge-base/ai-search/` (`brief.yaml`, `slugs.yaml`, batches, eval). Chỉ đọc |
 | Plugin viết tài liệu | `/Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-document` (session khác giữ) |
 | Dự án thử | Lumo: `~/Documents/2.DEV/kb-sandbox/lumo` |
 | Chuẩn MCP server | skill `mcp-builder` (`~/.claude/skills/mcp-builder`) |
@@ -87,7 +87,7 @@ là cái gật của anh.
 - `CONTRACT.md` còn là draft, chờ bàn với astraler-documents.
 - Export ghi `file_goc` theo tên thư mục `ai-search`: đổi tên thư mục dữ liệu thì sửa ở `knowledge.py`.
 - Cut-over xong (astra-mobile-method 0a24638 … 67cc756). `CLAUDE.md` đã chuyển sang "After the cut-over".
-  `astra-mobile-team` đang bị bỏ (bên mobile gỡ).
-- Dữ liệu (`knowledge/ai-search/`) và Worker vẫn ở astra-mobile-method; chuyển hay không anh chưa quyết.
+  `astra-mobile-team` đã bỏ (143773b).
+- Dữ liệu đã chuyển sang `astraler-pm-knowledge-base/ai-search/`. Worker vẫn ở astra-mobile-method; chỗ đặt Worker chờ anh quyết.
 
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

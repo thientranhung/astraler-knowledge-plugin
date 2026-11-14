@@ -895,8 +895,8 @@ def main(argv: list[str] | None = None) -> int:
         rows = export(cfg, out, batch, today)
         missing = [r["file_goc"] for r in rows if r["hoi_lai"]]
         print(f"exported {len(rows)} documents to {out}")
-        print(f"admin: copy {out} to knowledge/ai-search/sources/{batch}/ and manifest.csv to "
-              f"knowledge/ai-search/batches/{batch}/manifest.csv")
+        print(f"admin: copy {out} to <data folder>/sources/{batch}/ and manifest.csv to "
+              f"<data folder>/batches/{batch}/manifest.csv (the data folder holds brief.yaml)")
         for m in missing:
             print(f"  no version: {m}")
         return 0

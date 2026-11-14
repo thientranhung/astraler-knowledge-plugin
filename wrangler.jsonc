@@ -1,0 +1,20 @@
+{
+  // Astraler knowledge gateway: the MCP endpoint in front of Cloudflare AI Search (namespace astraler).
+  // knowledge.astraler.com points here since 2026-11-13 (anh Thiện approved). workers.dev stays on for testing.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "astra-knowledge",
+  "account_id": "0f7fa74ae540cbcece2a4bbeba3d1660", // company account (Minhuyendo)
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "routes": [{ "pattern": "knowledge.astraler.com", "custom_domain": true }],
+  "vars": {
+    "BASE_URL": "https://knowledge.astraler.com",
+    "INSTANCE": "kb-mobile",
+    "INSTANCES": "kb-mobile"
+  },
+  "ai_search_namespaces": [{ "binding": "AI_SEARCH", "namespace": "astraler" }],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "d713ca4954c0400a9dc85a00a9b197f2" }],
+  "observability": { "enabled": true }
+}

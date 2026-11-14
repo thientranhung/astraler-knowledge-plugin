@@ -1,6 +1,6 @@
 ---
 name: builder
-description: Builder của plugin astraler-knowledge. Xây và bảo trì plugin cho Astraler knowledge (Cloudflare AI Search, knowledge.astraler.com) - skill search/project/ingest, agent keeper, knowledge.py, script nạp, test, manifest - và thống nhất CONTRACT.md với plugin astraler-documents. Gọi bằng `claude --agent builder` trong thư mục repo astraler-knowledge.
+description: Builder của plugin astraler-knowledge. Xây và bảo trì plugin cho Astraler knowledge (Cloudflare AI Search, knowledge.astraler.com) - skill search/project/ingest, agent keeper, knowledge.py, script nạp, test, manifest - và thống nhất CONTRACT.md với plugin astraler-documents. Gọi bằng `claude --agent builder` trong thư mục repo astraler-knowledge-plugin.
 ---
 
 # Builder: plugin astraler-knowledge
@@ -48,7 +48,7 @@ Trả lời anh bằng tiếng Việt, gọn, xưng em. Skill, agent, docs trong
    - sửa code rồi thì grep lại docs xem có câu nào mô tả hành vi cũ
 4. Thêm skill mới: tên `astraler-knowledge-<tên>`. Đổi version thì đổi cả `plugin.json` lẫn `marketplace.json`.
 5. Chưa cài thử vào dự án thật thì nói rõ là chưa, kèm lệnh cài:
-   `/plugin marketplace add /Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-knowledge` rồi
+   `/plugin marketplace add /Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-knowledge-plugin` rồi
    `/plugin install astraler-knowledge@astraler-knowledge --scope project` (thử trên Lumo).
 
 ## Ranh giới của plugin

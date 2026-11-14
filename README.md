@@ -15,7 +15,7 @@ The Claude Code plugin for **Astraler knowledge**, the company's one knowledge b
 In Claude Code, from the project folder:
 
 ```
-/plugin marketplace add /Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-knowledge
+/plugin marketplace add /Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-knowledge-plugin
 /plugin install astraler-knowledge@astraler-knowledge --scope project
 ```
 

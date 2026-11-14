@@ -2,6 +2,10 @@
 
 ## What this repo is
 
+Repo folder: `~/Documents/2.DEV/2.PRIVATE/astraler-knowledge-plugin` (renamed 2026-11-14 so it is not confused
+with `astraler-pm-knowledge-base`, the admin's repo that pulls the PM sources). The plugin, its marketplace and
+every skill keep the name `astraler-knowledge`.
+
 **astraler-knowledge**: the Claude Code plugin for **Astraler knowledge**, the company's one knowledge base
 (Cloudflare AI Search, namespace `astraler`, instance `kb-mobile`, served by the MCP Worker `astra-knowledge` at
 `https://knowledge.astraler.com/mcp`). It can be installed into any project folder, not only mobile ones.

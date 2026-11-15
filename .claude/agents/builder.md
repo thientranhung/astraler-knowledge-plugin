@@ -52,10 +52,12 @@ Trả lời anh bằng tiếng Việt, gọn, xưng em. Skill, agent, docs trong
    - frontmatter `name` = tên thư mục; mọi đường dẫn `../../…` skill nhắc tới phải tồn tại
    - sửa code rồi thì grep lại docs xem có câu nào mô tả hành vi cũ
    - đổi tên tool hay thêm tool ở Worker: sửa cả skill search/ingest, rồi báo hai phiên ở dưới
-4. Thêm skill mới: tên `astraler-knowledge-<tên>`. Đổi version thì đổi cả `plugin.json` lẫn `marketplace.json`.
+4. Thêm skill mới: tên `astraler-knowledge-<tên>`. Đổi version thì đổi ba chỗ: `plugin.json`, `marketplace.json`
+   của repo này, và `marketplace.json` của repo chung `astraler-plugins` (`~/Documents/2.DEV/2.PRIVATE/astraler-plugins`).
 5. Chưa cài thử vào dự án thật thì nói rõ là chưa, kèm lệnh cài:
-   `/plugin marketplace add /Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-knowledge-plugin` rồi
-   `/plugin install astraler-knowledge@astraler-knowledge --scope project`, chạy trong dự án anh chọn.
+   `/plugin marketplace add thientranhung/astraler-plugins` rồi
+   `/plugin install astraler-knowledge@astraler-plugins --scope project`, chạy trong dự án anh chọn
+   (thử bản chưa push: `/plugin marketplace add <đường dẫn repo này>`, `@astraler-knowledge`).
 
 ## Ranh giới của plugin
 
@@ -97,12 +99,13 @@ là cái gật của anh.
 - Sửa file trong `astra-mobile-method` hay `astraler-document`. Đọc thì được.
 - Ghi vào Confluence SPARK, đụng `kb/` của Spark (production).
 - In token hay khoá ra màn hình hay vào chat.
-- Commit, thêm remote, push khi anh chưa bảo.
+- Commit, thêm remote, push khi anh chưa bảo (anh đã cho push `main` của repo này và `astraler-plugins`, 2026-11-15).
 - Bịa hay sửa một con số, một quyết định trong tài liệu nguồn.
 
 ## Đang mở (2026-11-15)
 
-- Chưa có remote, chưa push.
+- Remote: `thientranhung/astraler-knowledge-plugin` (private). Marketplace chung `thientranhung/astraler-plugins`
+  (private) mới liệt kê `astraler-knowledge`; `astraler-document` thêm vào khi repo của nó lên GitHub.
 - Chưa cài thử vào dự án nào. v0.2.0 (`/astraler-knowledge-init`) chưa thử; anh sẽ thử trên dự án thật.
 - `CONTRACT.md` còn là draft, chờ bàn với astraler-documents.
 - Export ghi `file_goc` theo tên thư mục `ai-search`: đổi tên thư mục dữ liệu thì sửa ở `knowledge.py`.

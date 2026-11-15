@@ -22,6 +22,16 @@ slug and the `knowledge/` folder):
 Split out on 2026-11-14 from `astra-mobile-method` (`/Users/tranthien/Documents/5.GITHUB/astra-mobile-method`),
 where these pieces were first built and measured. Design history: `docs/history/mot-kho-kien-thuc.md`.
 
+## Where it is published
+
+- This repo: `github.com/thientranhung/astraler-knowledge-plugin` (private). Its own
+  `.claude-plugin/marketplace.json` is for local testing.
+- Users install from the shared marketplace `github.com/thientranhung/astraler-plugins` (private,
+  `~/Documents/2.DEV/2.PRIVATE/astraler-plugins`), which lists each Astraler plugin by `git-subdir`:
+  `/plugin marketplace add thientranhung/astraler-plugins`, then
+  `/plugin install astraler-knowledge@astraler-plugins --scope project`.
+- A version change goes in three places: `plugin.json`, this repo's `marketplace.json`, and the shared one.
+
 ## Layout
 
 ```

@@ -2,8 +2,8 @@
 
 > **Retired 2026-11-15.** Every project now goes into the one Astraler knowledge base (AI Search, via
 > `/astraler-knowledge-project push` → a batch → `/astraler-knowledge-ingest`). This code is kept here, at its old
-> path, as history only: do not deploy it, do not build on it. The last deployment (Lumo staging) is switched off
-> by the admin. Known: the "recent_changes" test fails because its changelog fixture is dated 2026-11-12.
+> path, as history only: do not deploy it, do not build on it. The last deployment (Lumo staging) was deleted from
+> Cloudflare on 2026-11-15 (Worker, D1, Vectorize, R2, KV). Known: the "recent_changes" test fails because its changelog fixture is dated 2026-11-12.
 
 One Worker codebase, one **deployment per project** (`https://<slug>.knowledge.astraler.com`, MCP `astra-<slug>-knowledge`), each with its own
 D1, Vectorize, R2, KV and keys. It holds the project's second brain (what the project's PM pushes with `knowledge.py`) and answers the
@@ -17,7 +17,7 @@ worker/src/sections.ts    markdown -> sections
 worker/migrations/        D1 schema (docs, sections + FTS5, changes, tokens, questions)
 worker/test/              vitest: node:sqlite as D1, fake Vectorize/AI (neither has a local simulator)
 scripts/admin.mjs         issue / revoke / list keys
-instances/                example.jsonc (template), lumo-staging.jsonc
+instances/                example.jsonc (template)
 ```
 
 ## What a deployment serves

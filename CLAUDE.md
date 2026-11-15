@@ -41,7 +41,7 @@ plugins/astraler-knowledge/
 docs/CONTRACT.md                    what this plugin reads from a document (the seam with astraler-documents)
 docs/history/                       design proposals moved from astra-mobile-method (superseded; kept as history)
 workers/knowledge-gateway/          the MCP Worker `astra-knowledge` (knowledge.astraler.com/mcp); vitest + tsc
-workers/project-knowledge/          the old per-project Worker (only Lumo staging; `knowledge.py push/pull-questions`)
+workers/project-knowledge/          the old per-project Worker, retired 2026-11-15; history only, never deployed again
 ```
 
 The Workers came from `astra-mobile-method` on 2026-11-14 via `git subtree`. Deploying them (`wrangler`) is the
@@ -97,10 +97,8 @@ uv run --with pytest --with pyyaml pytest -q plugins/astraler-knowledge/project/
 claude plugin validate .
 claude plugin validate plugins/astraler-knowledge
 (cd workers/knowledge-gateway && npm ci && npx vitest run && npx tsc --noEmit)
-(cd workers/project-knowledge/worker && npm ci && npx vitest run)
 ```
 
-Known (2026-11-14): `project-knowledge` "recent_changes" test fails; its changelog fixture is dated 2026-11-12
-and the check filters by `since: now`. Pre-existing, came with the move.
+`workers/project-knowledge` is retired and not tested (its "recent_changes" test fails on a dated fixture).
 
 Unit tests only. No test or check calls Cloudflare (`upload.py`, `eval.py`, `eval41.py` spend quota or publish).

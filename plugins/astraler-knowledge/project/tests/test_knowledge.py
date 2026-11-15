@@ -184,7 +184,7 @@ def test_bad_yaml_card_and_suggest(tmp_path):
 
 
 class FakeRemote:
-    """Stands in for a project KB Worker's write routes (legacy; the contract is in the astra-mobile-method repo)."""
+    """Stands in for a project KB Worker's write routes (legacy, retired 2026-11-15; contract: docs/history/kb-api-v3.md)."""
 
     def __init__(self):
         self.docs, self.calls, self.questions = {}, [], []

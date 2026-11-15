@@ -13,8 +13,8 @@ argument-hint: "init [--source <folder>] [--project <slug>] | update | status | 
 > **Source.** The master template and the maturity codes are this plugin's own, approved by the knowledge
 > admin on 2026-11-12. Since 2026-11-13 there is one Astraler knowledge (Cloudflare AI Search, instance
 > `kb-mobile`, `https://knowledge.astraler.com`); each project is the folder `prj/<slug>/` in it, and
-> no project has its own Worker any more. The design history is in the `astra-mobile-method` repo, where
-> these pieces were first built.
+> no project has its own Worker any more (the per-project Worker was retired on 2026-11-15). The design
+> history is in this plugin's repo, `docs/history/`.
 
 A project's knowledge has two halves. The **authoring half** is `knowledge/` in the project's git repo:
 cards, decisions, open points, answers, questions, issues. The keeper agent drafts, the PM approves.
@@ -120,8 +120,9 @@ of `open` rows in `questions.md` and of open points past their due date in `open
    folder (the one with `brief.yaml`) is on this machine, offer to copy the batch to `sources/<batch>/` and
    the manifest to `batches/<batch>/manifest.csv` there; the rest is `/astraler-knowledge-ingest`.
 
-A project that still has its own Worker (a `url:` under `publish:` in `knowledge.yaml`, such as Lumo
-staging) can still use `knowledge.py push` and `pull-questions`. New projects never get one.
+The per-project Worker (a `url:` under `publish:` in `knowledge.yaml`) was retired on 2026-11-15. If a
+`knowledge.yaml` still has one, ignore it and pack a batch as above; do not run `knowledge.py push` or
+`pull-questions`.
 
 ## Rules
 

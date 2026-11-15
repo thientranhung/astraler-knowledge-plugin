@@ -1,8 +1,13 @@
 # workers/project-knowledge: the Worker behind every project knowledge base
 
+> **Retired 2026-11-15.** Every project now goes into the one Astraler knowledge base (AI Search, via
+> `/astraler-knowledge-project push` → a batch → `/astraler-knowledge-ingest`). This code is kept here, at its old
+> path, as history only: do not deploy it, do not build on it. The last deployment (Lumo staging) is switched off
+> by the admin. Known: the "recent_changes" test fails because its changelog fixture is dated 2026-11-12.
+
 One Worker codebase, one **deployment per project** (`https://<slug>.knowledge.astraler.com`, MCP `astra-<slug>-knowledge`), each with its own
 D1, Vectorize, R2, KV and keys. It holds the project's second brain (what the project's PM pushes with `knowledge.py`) and answers the
-project team through MCP. The PM knowledge base (`astra-mobile-knowledge`) is a different deployment, in `../../knowledge/`; nothing here touches it. Contract: `docs/proposals/kb-api-v3.md`.
+project team through MCP. The PM knowledge base (`astra-mobile-knowledge`) is a different deployment, nothing here touches it. Contract: `../../docs/history/kb-api-v3.md`.
 
 This folder sits outside `plugins/`, so it never ships with the plugin. The Tech lead runs it.
 

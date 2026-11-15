@@ -8,7 +8,7 @@ argument-hint: "prepare <batch> | upload <batch> | eval | status"
 
 > **Source.** Built and measured on 2026-11-13 with the knowledge admin, on the first batch (26 company
 > playbooks, 41-question eval), in the `astra-mobile-method` repo; the design history and the numbers per
-> change are there. Every number below was measured, not assumed; re-measure before changing a rule.
+> change are now in this plugin's repo, `docs/history/mot-kho-kien-thuc.md`. Every number below was measured, not assumed; re-measure before changing a rule.
 >
 > **For the knowledge admin only.** It needs a Cloudflare token for the account that holds the instance.
 > Anyone else who asks is pointed to the admin, or to `/astraler-knowledge-project push` for their own project.
@@ -76,8 +76,8 @@ project, with `files/` and a manifest already keyed `prj/<slug>/kn/…` and `prj
 ## Lessons that decide search quality (measured)
 
 On the 41 questions, these changes took right-section-at-1 from 53% to 76% (the old self-built base: 78%) and
-right-document-in-top-5 to 100%; the embedding model and reranking did not help. Numbers per change are in the
-`astra-mobile-method` repo's design notes.
+right-document-in-top-5 to 100%; the embedding model and reranking did not help. Numbers per change are in this
+plugin's repo, `docs/history/mot-kho-kien-thuc.md`.
 
 1. **One part ≈ one chunk.** The instance chunks at 1024 tokens. Split documents into files of at most 900 tokens
    (cl100k), by `##`, then `###`, then paragraphs. Never cut inside a table or a code block; a long table is split

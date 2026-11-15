@@ -12,7 +12,7 @@ sources:                     # folders the keeper reads; `exclude` matches any p
 
 publish:                     # Astraler knowledge (Cloudflare AI Search, instance kb-mobile), folder prj/{{project}}/.
   target: astraler-knowledge #   `knowledge.py export` packs a batch; the knowledge admin uploads it.
-  prefix: prj/{{project}}/   #   A `url:` line here means the project still has its own Worker (legacy, e.g. Lumo staging).
+  prefix: prj/{{project}}/   #   A `url:` line here is from the per-project Worker, retired 2026-11-15; it is ignored.
 
 translations: []             # e.g. - lang: vi / path: docs/v3/vi (kept for people, checked for drift, never pushed)
 

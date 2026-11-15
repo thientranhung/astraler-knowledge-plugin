@@ -564,9 +564,9 @@ def plan(cfg: Config) -> list[dict]:
 
 
 # ------------------------------------------------------------------ publish
-# Legacy: only for a project that still has its own Worker (`publish.url` in the config, e.g. Lumo staging).
-# Each such project has its own Worker, so routes carry no project prefix. The contract was written in the
-# astra-mobile-method repo, where this script was first built (design history there, kb-api-v3).
+# Legacy: the per-project Worker (`publish.url` in the config), retired 2026-11-15; skills no longer call
+# push / pull-questions. Routes carry no project prefix. Code: workers/project-knowledge in this plugin's
+# repo; contract: docs/history/kb-api-v3.md there.
 LEDGER_MATURITY = {"decisions.md": "final", "answers.md": "final", "open.md": "review"}
 MCP_CHANNEL_RE = re.compile(r"^MCP #(\d+)$", re.I)
 
@@ -846,7 +846,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--source", action="append", default=[], help="source folder, relative to root (repeatable)")
     p.add_argument("--lang", default="en", help="canonical language; the team rule is en (default)")
     p.add_argument("--force", action="store_true", help="the folder exists: add only missing files, change nothing else")
-    p.add_argument("--publish-url", help="only for a project that still has its own project Worker (e.g. Lumo staging); default: none, the project goes to Astraler knowledge via `export`")
+    p.add_argument("--publish-url", help="legacy, the per-project Worker retired 2026-11-15; default: none, the project goes to Astraler knowledge via `export`")
     p = sub.add_parser("check", help="lint knowledge/ and list citations whose source changed")
     p.add_argument("kb", nargs="?", default=".", help="the knowledge folder, or the project root (default: .)")
     p.add_argument("--json", action="store_true")

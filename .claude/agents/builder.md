@@ -119,6 +119,9 @@ là cái gật của anh.
 - Quyền đọc kho `knowledge.astraler.com` là việc của repo này (bên dữ liệu chuyển sang 2026-11-15, a5d59b2).
   Hiện dùng một khoá team chung (anh chấp nhận trong giai đoạn xây dựng). Sau này: Cloudflare Access bằng Google,
   chỉ `@astraler.com`, cần anh Uyên cấp quyền Zero Trust. Chưa làm.
+  Public endpoint của AI Search (kb-mobile) vẫn `enabled: true` với custom domain `knowledge.astraler.com`
+  (brief.yaml). Thử không khoá ngày 2026-11-15: `/search` → 404 của Worker, `/mcp` → 401, nên hôm nay chưa lọt.
+  Đề xuất anh tắt public endpoint (Worker đọc qua binding, không cần nó). Chờ anh.
 - Cho PM quyền ghi (anh để sau, 2026-11-15). Hướng đã bàn: trước là PR lô vào `astraler-pm-knowledge-base`,
   anh duyệt, GitHub Action chạy `upload.py` bằng token trong Secrets; sau là tool ghi trong Worker gateway, khoá
   ghi riêng từng PM, chỉ ghi `prj/<slug>/`. Không đưa PM token Cloudflare (không giới hạn theo thư mục được).

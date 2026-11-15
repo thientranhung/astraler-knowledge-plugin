@@ -117,6 +117,9 @@ là cái gật của anh.
 - Quyền đọc kho `knowledge.astraler.com` là việc của repo này (bên dữ liệu chuyển sang 2026-11-15, a5d59b2).
   Hiện dùng một khoá team chung (anh chấp nhận trong giai đoạn xây dựng). Sau này: Cloudflare Access bằng Google,
   chỉ `@astraler.com`, cần anh Uyên cấp quyền Zero Trust. Chưa làm.
+- Cho PM quyền ghi (anh để sau, 2026-11-15). Hướng đã bàn: trước là PR lô vào `astraler-pm-knowledge-base`,
+  anh duyệt, GitHub Action chạy `upload.py` bằng token trong Secrets; sau là tool ghi trong Worker gateway, khoá
+  ghi riêng từng PM, chỉ ghi `prj/<slug>/`. Không đưa PM token Cloudflare (không giới hạn theo thư mục được).
 - Q-008 và các câu trượt eval41 (xem HANDOFF bên dữ liệu): có thể sửa ở cách skill search chọn `scope`. Chưa xem.
 
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

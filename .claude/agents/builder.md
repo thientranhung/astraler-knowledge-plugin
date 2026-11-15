@@ -114,8 +114,8 @@ là cái gật của anh.
 - Hai Worker về repo này ngày 2026-11-14 (subtree 37bb219, 9536ac0; 1c2f6dc). astra-mobile-method đã xoá phía họ (1110997).
 - Worker `project-knowledge` đã bỏ (anh quyết 2026-11-15): code giữ ở `workers/project-knowledge` làm lịch sử.
   `knowledge.py push`/`pull-questions` đã gỡ. Lumo staging đã xoá khỏi Cloudflare (2026-11-15, anh gật): Worker,
-  D1, Vectorize, R2, KV `astra-lumo-knowledge-staging…`. Còn sót bucket R2 cũ `astraler-lumo-kb-staging-raw`
-  (tên trước 2026-11-13), chờ anh quyết. Thư mục Lumo trên máy đã xoá.
+  D1, Vectorize, R2, KV `astra-lumo-knowledge-staging…`. Bucket R2 cũ `astraler-lumo-kb-staging-raw` (rỗng)
+  cũng đã xoá. Trên Cloudflare không còn gì của Lumo. Thư mục Lumo trên máy đã xoá.
 - Quyền đọc kho `knowledge.astraler.com` là việc của repo này (bên dữ liệu chuyển sang 2026-11-15, a5d59b2).
   Hiện dùng một khoá team chung (anh chấp nhận trong giai đoạn xây dựng). Sau này: Cloudflare Access bằng Google,
   chỉ `@astraler.com`, cần anh Uyên cấp quyền Zero Trust. Chưa làm.

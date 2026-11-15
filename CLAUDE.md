@@ -31,6 +31,10 @@ where these pieces were first built and measured. Design history: `docs/history/
   `/plugin marketplace add thientranhung/astraler-plugins`, then
   `/plugin install astraler-knowledge@astraler-plugins --scope project`.
 - A version change goes in three places: `plugin.json`, this repo's `marketplace.json`, and the shared one.
+- Release: add a `CHANGELOG.md` entry, commit, then from `plugins/astraler-knowledge` run `claude plugin tag --push`
+  (creates `astraler-knowledge--v<version>`, the tag a dependency's version range resolves against; it checks
+  `plugin.json` and the marketplace entry agree). Then `gh release create astraler-knowledge--v<version>`.
+  `v0.3.0` also exists from before this rule; later releases use only the prefixed tag.
 
 ## Layout
 

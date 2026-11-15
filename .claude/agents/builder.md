@@ -100,7 +100,9 @@ là cái gật của anh.
 - Ghi vào Confluence SPARK, đụng `kb/` của Spark (production).
 - In token hay khoá ra màn hình hay vào chat.
 - Commit, thêm remote, push khi anh chưa bảo (anh đã cho push `main` của repo này và `astraler-plugins`, 2026-11-15).
-- Release: đổi version ba chỗ, ghi `CHANGELOG.md`, tag `v<x.y.z>`, `gh release create`.
+- Release: đổi version ba chỗ, ghi `CHANGELOG.md`, commit, rồi trong `plugins/astraler-knowledge` chạy
+  `claude plugin tag --push` (tag `astraler-knowledge--v<x.y.z>`, phụ thuộc có range cần đúng tên này), rồi
+  `gh release create astraler-knowledge--v<x.y.z>`. astra-mobile-method khai `dependencies: ["astraler-knowledge"]`.
 - Bịa hay sửa một con số, một quyết định trong tài liệu nguồn.
 
 ## Đang mở (2026-11-15)

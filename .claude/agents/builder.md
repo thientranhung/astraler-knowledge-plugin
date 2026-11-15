@@ -106,7 +106,8 @@ là cái gật của anh.
 ## Đang mở (2026-11-15)
 
 - Remote: `thientranhung/astraler-knowledge-plugin` (private). Marketplace chung `thientranhung/astraler-plugins`
-  (private) mới liệt kê `astraler-knowledge`; `astraler-document` thêm vào khi repo của nó lên GitHub.
+  (private) liệt kê `astraler-knowledge` 0.3.0 và `astraler-document` 0.4.0. Mỗi phiên chỉ sửa entry của mình. astraler-document
+  không khai server MCP riêng, nó dùng `astraler-knowledge` nếu có: đổi tên tool thì báo cả phiên đó.
 - Chưa cài thử vào dự án nào. v0.2.0 (`/astraler-knowledge-init`) chưa thử; anh sẽ thử trên dự án thật.
 - `CONTRACT.md` còn là draft, chờ bàn với astraler-documents.
 - Export ghi `file_goc` theo tên thư mục `ai-search`: đổi tên thư mục dữ liệu thì sửa ở `knowledge.py`.

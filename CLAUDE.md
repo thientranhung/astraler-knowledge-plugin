@@ -98,8 +98,8 @@ A plugin update replaces the plugin folder, so nothing is written there.
 
 `astra-mobile-method` no longer carries a knowledge server, skill, agent or `knowledge.py` (removed in its
 v3.0.0-alpha.4) and calls this plugin's names; `astra-mobile-team` was removed. This plugin is the only
-one. A folder with an older `astra-mobile-method` install may still see the old server `astra-mobile-knowledge`
-(`pm.kb.astraler.com`) with the same tool names.
+one. A folder with an older `astra-mobile-method` install may still list the old server `astra-mobile-knowledge`
+(`pm.kb.astraler.com`); its Worker was deleted on 2026-11-15, so it only fails.
 
 The admin data moved to `~/Documents/5.GITHUB/astraler-pm-knowledge-base` (`ai-search/` at its root) on
 2026-11-14. The Workers moved here the same day (`workers/`).

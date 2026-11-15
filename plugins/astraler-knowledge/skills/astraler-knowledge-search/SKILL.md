@@ -113,8 +113,9 @@ Say what the server said and never present an error as "no results".
   with the team key from the knowledge admin (`/astraler-knowledge-init` checks it). Never ask the asker to
   paste the key into the chat.
 - **Another server with the same tool names.** An older plugin install may still bring the old knowledge
-  server (`astra-mobile-knowledge`, `pm.kb.astraler.com`) with the same tool names. This skill uses only
-  `astraler-knowledge`. Do not try another server to get around an error.
+  server (`astra-mobile-knowledge`, `pm.kb.astraler.com`) with the same tool names. That server was deleted
+  on 2026-11-15, so it only fails. This skill uses only `astraler-knowledge`. Do not try another server to
+  get around an error; suggest removing the old plugin or server instead.
 
 **When not to use:** to build or update a project's knowledge, `/astraler-knowledge-project`. To load
 documents into Astraler knowledge, `/astraler-knowledge-ingest` (knowledge admin only). A domain plugin such

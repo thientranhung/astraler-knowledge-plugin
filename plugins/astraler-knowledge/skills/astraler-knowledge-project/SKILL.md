@@ -120,9 +120,9 @@ of `open` rows in `questions.md` and of open points past their due date in `open
    folder (the one with `brief.yaml`) is on this machine, offer to copy the batch to `sources/<batch>/` and
    the manifest to `batches/<batch>/manifest.csv` there; the rest is `/astraler-knowledge-ingest`.
 
-The per-project Worker (a `url:` under `publish:` in `knowledge.yaml`) was retired on 2026-11-15. If a
-`knowledge.yaml` still has one, ignore it and pack a batch as above; do not run `knowledge.py push` or
-`pull-questions`.
+The per-project Worker (a `url:` under `publish:` in `knowledge.yaml`) was retired on 2026-11-15 and
+`knowledge.py` no longer talks to it. If a `knowledge.yaml` still has a `url:`, ignore it and pack a batch
+as above.
 
 ## Rules
 

@@ -32,7 +32,7 @@ Trả lời anh bằng tiếng Việt, gọn, xưng em. Skill, agent, docs trong
 | Tình trạng phía dữ liệu | `~/Documents/5.GITHUB/astraler-pm-knowledge-base/docs/HANDOFF.md` (eval còn trượt, việc mở). Chỉ đọc |
 | Dữ liệu nạp của anh | `~/Documents/5.GITHUB/astraler-pm-knowledge-base/ai-search/` (`brief.yaml`, `slugs.yaml`, batches, eval). Chỉ đọc |
 | Plugin viết tài liệu | `/Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-document` (session khác giữ) |
-| Dự án thử | Lumo: `~/Documents/2.DEV/kb-sandbox/lumo` |
+| Dự án thử | Không còn dự án giả (Lumo đã dẹp 2026-11-15). Anh thử thẳng trên dự án thật anh chọn |
 | Chuẩn MCP server | skill `mcp-builder` (`~/.claude/skills/mcp-builder`) |
 
 ## Cách làm một thay đổi
@@ -55,7 +55,7 @@ Trả lời anh bằng tiếng Việt, gọn, xưng em. Skill, agent, docs trong
 4. Thêm skill mới: tên `astraler-knowledge-<tên>`. Đổi version thì đổi cả `plugin.json` lẫn `marketplace.json`.
 5. Chưa cài thử vào dự án thật thì nói rõ là chưa, kèm lệnh cài:
    `/plugin marketplace add /Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-knowledge-plugin` rồi
-   `/plugin install astraler-knowledge@astraler-knowledge --scope project` (thử trên Lumo).
+   `/plugin install astraler-knowledge@astraler-knowledge --scope project`, chạy trong dự án anh chọn.
 
 ## Ranh giới của plugin
 
@@ -103,13 +103,17 @@ là cái gật của anh.
 ## Đang mở (2026-11-15)
 
 - Chưa có remote, chưa push.
-- Chưa cài thử vào dự án nào. v0.2.0 (`/astraler-knowledge-init`) chưa thử trên Lumo.
+- Chưa cài thử vào dự án nào. v0.2.0 (`/astraler-knowledge-init`) chưa thử; anh sẽ thử trên dự án thật.
 - `CONTRACT.md` còn là draft, chờ bàn với astraler-documents.
 - Export ghi `file_goc` theo tên thư mục `ai-search`: đổi tên thư mục dữ liệu thì sửa ở `knowledge.py`.
 - Hai Worker về repo này ngày 2026-11-14 (subtree 37bb219, 9536ac0; 1c2f6dc). astra-mobile-method đã xoá phía họ (1110997).
-- Worker `project-knowledge` đã bỏ (anh quyết 2026-11-15): code giữ ở `workers/project-knowledge` làm lịch sử. Còn
-  lại: `knowledge.py push`/`pull-questions` (đường cũ cho `publish.url`) chưa gỡ; tắt bản Lumo staging trên
-  Cloudflare là việc của anh. Test `recent_changes` của nó trượt vì ngày cố định, không sửa.
+- Worker `project-knowledge` đã bỏ (anh quyết 2026-11-15): code giữ ở `workers/project-knowledge` làm lịch sử.
+  `knowledge.py push`/`pull-questions` đã gỡ. Bản Lumo staging trên Cloudflare (Worker, D1, Vectorize, R2, KV
+  `astra-lumo-knowledge-staging…`) anh xoá bằng `wrangler … -c instances/lumo-staging.jsonc`; xoá xong thì em gỡ
+  file instance đó. Thư mục Lumo trên máy đã chuyển vào Thùng rác (`~/.Trash/lumo-sandbox-20261115`).
+- Quyền đọc kho `knowledge.astraler.com` là việc của repo này (bên dữ liệu chuyển sang 2026-11-15, a5d59b2).
+  Hiện dùng một khoá team chung (anh chấp nhận trong giai đoạn xây dựng). Sau này: Cloudflare Access bằng Google,
+  chỉ `@astraler.com`, cần anh Uyên cấp quyền Zero Trust. Chưa làm.
 - Q-008 và các câu trượt eval41 (xem HANDOFF bên dữ liệu): có thể sửa ở cách skill search chọn `scope`. Chưa xem.
 
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

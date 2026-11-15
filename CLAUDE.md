@@ -75,8 +75,8 @@ A plugin update replaces the plugin folder, so nothing is written there.
 - Uploading is publishing. Nothing is uploaded, deleted, pruned or reconfigured on AI Search without the
   admin's yes. Tokens are read inside the command and never printed.
 - Never invent or change a number or decision from a source.
-- Never write to the Confluence space SPARK; never touch Spark's production `kb/`. Test with the fake project
-  Lumo (`~/Documents/2.DEV/kb-sandbox/lumo`).
+- Never write to the Confluence space SPARK; never touch Spark's production `kb/`. Test on a real project the
+  admin picks (the fake project Lumo was removed on 2026-11-15).
 - Skills and docs are English; reply to the user in their language.
 - Every skill is named `astraler-knowledge-<name>`.
 

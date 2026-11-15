@@ -183,31 +183,6 @@ def test_bad_yaml_card_and_suggest(tmp_path):
     assert any("not valid YAML" in e for e in kb.check(cfg).errors)
 
 
-class FakeRemote:
-    """Stands in for a project KB Worker's write routes (legacy, retired 2026-11-15; contract: docs/history/kb-api-v3.md)."""
-
-    def __init__(self):
-        self.docs, self.calls, self.questions = {}, [], []
-
-    def call(self, method, path, body=None):
-        self.calls.append((method, path))
-        if (method, path) == ("GET", "/docs"):
-            return [{"path": p, "file_hash": d["file_hash"]} for p, d in self.docs.items()]
-        if path == "/ingest-doc":
-            self.docs[body["path"]] = body
-            return {"status": "ok"}
-        if path == "/delete-doc":
-            self.docs.pop(body["path"], None)
-            return {"status": "ok"}
-        if path.startswith("/questions?"):
-            return [q for q in self.questions if q["status"] == "open"]
-        if path.startswith("/questions/"):
-            q = next(q for q in self.questions if q["id"] == int(path.rsplit("/", 1)[1]))
-            q.update(body)
-            return {"status": "ok"}
-        raise AssertionError(path)
-
-
 def _lumo(tmp_path):
     root = tmp_path / "lumo"
     (root / "docs").mkdir(parents=True)
@@ -218,41 +193,18 @@ def _lumo(tmp_path):
     return root, kbdir
 
 
-def test_push_sends_only_changes(tmp_path):
+def test_documents_carry_maturity_changelog_and_open_issues(tmp_path):
     root, kbdir = _lumo(tmp_path)
-    cfg, r = kb.load_config(kbdir), FakeRemote()
-    dry = kb.push(cfg, r, send=False)
-    assert r.docs == {} and "docs/prd.md" in dry["push"]
-    first = kb.push(cfg, r, send=True)
-    warn = r.docs["knowledge/issues.md"]
+    docs = {d["path"]: d for d in kb.documents(kb.load_config(kbdir))}
+    warn = docs["knowledge/issues.md"]
     assert warn["kind"] == "warning" and "I-001" in warn["content"] and "I-002" not in warn["content"]
-    assert r.docs["docs/prd.md"]["read"] is False and r.docs["docs/prd.md"]["maturity"] == "review"
-    assert r.docs["knowledge/open.md"]["maturity"] == "review" and r.docs["knowledge/decisions.md"]["maturity"] == "final"
-    assert r.docs["knowledge/CHANGELOG.md"]["kind"] == "changelog" and "## 0.1.0 · 20" in r.docs["knowledge/CHANGELOG.md"]["content"]
-    again = kb.push(cfg, r, send=True)
-    assert again["push"] == [] and again["delete"] == [] and again["unchanged"] == len(first["push"])
+    assert docs["docs/prd.md"]["read"] is False and docs["docs/prd.md"]["maturity"] == "review"
+    assert docs["knowledge/open.md"]["maturity"] == "review" and docs["knowledge/decisions.md"]["maturity"] == "final"
+    assert docs["knowledge/CHANGELOG.md"]["kind"] == "changelog" and "## 0.1.0 · 20" in docs["knowledge/CHANGELOG.md"]["content"]
+    before = docs["docs/prd.md"]["file_hash"]
     (root / "docs" / "prd.md").write_text(DOC.replace("Gói 100 coin.", "Gói 200 coin."), encoding="utf-8")
-    r.docs["docs/gone.md"] = {"file_hash": "x"}
-    third = kb.push(cfg, r, send=True)
-    assert third["push"] == ["docs/prd.md"] and third["delete"] == ["docs/gone.md"]
-
-
-def test_pull_questions_once_and_close_on_push(tmp_path):
-    root, kbdir = _lumo(tmp_path)
-    cfg, r = kb.load_config(kbdir), FakeRemote()
-    r.questions = [{"id": 7, "asked_by": "dev@astraler.com", "question": "Có dark mode | không?",
-                    "created_at": "2026-11-12T10:00:00Z", "status": "open"}]
-    assert kb.pull_questions(cfg, r) == ["Q-001"]
-    assert kb.pull_questions(cfg, r) == []  # not added twice
-    assert kb.check(cfg).errors == []
-    q = (kbdir / "questions.md").read_text(encoding="utf-8")
-    q = q.replace("| asked through the team KB | open |", "| asked through the team KB | answered → A-001 |")
-    (kbdir / "questions.md").write_text(q, encoding="utf-8")
-    with (kbdir / "answers.md").open("a", encoding="utf-8") as f:
-        f.write("| A-001 | Dark mode? | Chưa có | PM | 2026-11-12 | | current |\n")
-    res = kb.push(cfg, r, send=True)
-    assert res["close_questions"] == [7] and r.questions[0]["status"] == "answered"
-    assert r.questions[0]["answer_ref"] == "A-001"
+    after = {d["path"]: d for d in kb.documents(kb.load_config(kbdir))}["docs/prd.md"]["file_hash"]
+    assert after != before
 
 
 def test_english_only_rule(tmp_path):
@@ -265,12 +217,7 @@ def test_english_only_rule(tmp_path):
     write(root / "docs", "vi.md", DOC)
     errs = kb.check(cfg).errors
     assert any("docs/vi.md: not in English" in e for e in errs)
-    try:
-        kb.push(cfg, FakeRemote(), send=True)
-    except SystemExit as e:
-        assert "docs/vi.md" in str(e)
-    else:
-        raise AssertionError("push sent Vietnamese text")
+    assert kb.not_english(cfg) == ["docs/vi.md"]
     assert kb.looks_vietnamese(DOC) and not kb.looks_vietnamese("event `paywall_shown` fires on Lumo Plus")
 
 

@@ -130,7 +130,7 @@ plugin's repo, `docs/history/mot-kho-kien-thuc.md`.
 ## Rules
 
 - Never upload, delete, prune or reconfigure without the admin's yes. Never touch Spark's production `kb/` or
-  write to the Confluence space SPARK; reading to import is fine. Test with a fake project (Lumo).
+  write to the Confluence space SPARK; reading to import is fine. Test on a project the admin picks.
 - Never invent or change a number or decision from a source. Ambiguity is recorded and asked, not filled in.
 - The original stays untouched in `sources/`; what is uploaded is the generated copy in `kb-mobile/`.
 - After a rule here changes, re-run the eval (with the admin's yes: it spends search quota) and write the new

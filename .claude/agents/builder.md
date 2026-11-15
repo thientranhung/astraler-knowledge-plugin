@@ -31,7 +31,7 @@ Trả lời anh bằng tiếng Việt, gọn, xưng em. Skill, agent, docs trong
 | Worker cũ từng dự án | `workers/project-knowledge/`: đã bỏ (2026-11-15), giữ làm lịch sử, không deploy, không sửa thêm |
 | Tình trạng phía dữ liệu | `~/Documents/5.GITHUB/astraler-pm-knowledge-base/docs/HANDOFF.md` (eval còn trượt, việc mở). Chỉ đọc |
 | Dữ liệu nạp của anh | `~/Documents/5.GITHUB/astraler-pm-knowledge-base/ai-search/` (`brief.yaml`, `slugs.yaml`, batches, eval). Chỉ đọc |
-| Plugin viết tài liệu | `/Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-document` (session khác giữ) |
+| Plugin viết tài liệu | `/Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-document-plugin` (session khác giữ) |
 | Dự án thử | Không còn dự án giả (Lumo đã dẹp 2026-11-15). Anh thử thẳng trên dự án thật anh chọn |
 | Chuẩn MCP server | skill `mcp-builder` (`~/.claude/skills/mcp-builder`) |
 

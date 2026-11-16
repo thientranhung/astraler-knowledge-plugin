@@ -52,7 +52,7 @@ plugins/astraler-knowledge/
   project/template/                 the master template for a project's knowledge/
   project/tests/
   ingest/scripts/                   common.py, prepare.py, upload.py, eval.py, eval41.py
-docs/CONTRACT.md                    what this plugin reads from a document (the seam with astraler-documents)
+docs/CONTRACT.md                    what this plugin reads from a document (the seam with astra-document)
 docs/history/                       design proposals moved from astra-mobile-method (superseded; kept as history)
 workers/knowledge-gateway/          the MCP Worker `astra-knowledge` (knowledge.astraler.com/mcp); vitest + tsc
 workers/project-knowledge/          the old per-project Worker, retired 2026-11-15; history only, never deployed again
@@ -70,7 +70,7 @@ added, tell the `astra-mobile-method` session: its `scripts/knowledge-tools.json
   admin's data folder (`slugs.yaml`) or from a domain plugin such as `astra-mobile-method`. Mention SPARK only
   as an example of such a layout.
 - **How documents are written.** Frontmatter fields, document types and docs-site rules belong to the
-  `astraler-documents` plugin (`/Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-document-plugin`, being built).
+  `astra-document` plugin (`/Users/tranthien/Documents/2.DEV/2.PRIVATE/astraler-document-plugin`, being built).
   This plugin only *reads* the fields listed in `docs/CONTRACT.md`. That file is a draft until both sides
   agree on it.
 - **Mobile project context.** No `astraler-pm` MCP, no `get_project_context`, no stages. The project slug

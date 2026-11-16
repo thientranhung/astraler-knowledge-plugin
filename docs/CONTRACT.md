@@ -1,6 +1,6 @@
 # What astraler-knowledge reads from a document
 
-> **Status: draft, 2026-11-14.** To be agreed with the `astraler-documents` plugin, which owns how documents
+> **Status: draft, 2026-11-14.** To be agreed with the `astra-document` plugin, which owns how documents
 > are written. This file lists only what the knowledge side needs to read; it does not prescribe a format.
 
 Every document uploaded to Astraler knowledge gets five search metadata fields (AI Search allows five), plus
@@ -15,7 +15,7 @@ frontmatter, the manifest fills itself.
 | Platform | `platform` (text) | `platform` | In use today: `ios`, `android`, `both`, `none` (`brief.yaml`; the export defaults to `both`) |
 | Document date | `doc_date` (datetime) | `doc_date` | The document's own date, not the upload time |
 | Title | header block | `tieu_de` | |
-| Type | header block | `loai` | e.g. PRD, bet, experiment, playbook (list owned by astraler-documents) |
+| Type | header block | `loai` | e.g. PRD, bet, experiment, playbook (list owned by astra-document) |
 | Owner | header block | `owner` | a role or a name |
 | Summary | header block, part 1 only | `tom_tat` | 2–3 sentences in Vietnamese, from the document only |
 | Replaces | manifest | `thay_cho` | key of the document this one supersedes |
@@ -23,7 +23,7 @@ frontmatter, the manifest fills itself.
 Limits the writer should know: filters read the first 64 bytes of a string field; keys are ≤ 128 characters,
 lower-case ASCII.
 
-## Open questions for astraler-documents
+## Open questions for astra-document
 
 1. Frontmatter field names: reuse the columns above, or the documents side's own names with a mapping here?
 2. The status list and the type list: who owns them, and where is the single copy?

@@ -20,6 +20,10 @@ frontmatter, the manifest fills itself.
 | Summary | header block, part 1 only | `tom_tat` | 2–3 sentences in Vietnamese, from the document only |
 | Replaces | manifest | `thay_cho` | key of the document this one supersedes |
 
+Version of a docs site page: the site versions its pages as one set, `docsVersion` in `astra-docs.config.json`
+at the project root (seen in Spark, 2026-11-16). `knowledge.py export` uses it for a page with no `version:` of
+its own; a page's own `version:` still wins. A project without that file sets `source_version` in `knowledge.yaml`.
+
 Limits the writer should know: filters read the first 64 bytes of a string field; keys are ≤ 128 characters,
 lower-case ASCII.
 
@@ -27,4 +31,6 @@ lower-case ASCII.
 
 1. Frontmatter field names: reuse the columns above, or the documents side's own names with a mapping here?
 2. The status list and the type list: who owns them, and where is the single copy?
-3. Does a docs site page carry its version in frontmatter or in the page footer?
+3. ~~Does a docs site page carry its version in frontmatter or in the page footer?~~ Answered from Spark's
+   config: `docsVersion` in `astra-docs.config.json`, one version for the set (above). To confirm with
+   astra-document: is `docsVersion` the stable name, and is the file always in the project root?

@@ -621,12 +621,33 @@ def key_slug(part: str) -> str:
     return (s or "x") + (".md" if dot else "")
 
 
+DOCS_CONFIG = "astra-docs.config.json"  # the astra-document plugin's config, in the project root
+
+
+def source_version_default(cfg: Config) -> tuple[str, str]:
+    """The version for a source page with no `version:` of its own, and where it came from.
+    A docs site versions its pages as one set (`docsVersion` in astra-docs.config.json); that wins over
+    `source_version` in knowledge.yaml, which would go stale when the docs site bumps. ("", "") if neither."""
+    import json
+    f = cfg.root / DOCS_CONFIG
+    if f.is_file():
+        try:
+            v = json.loads(f.read_text(encoding="utf-8")).get("docsVersion")
+        except (ValueError, AttributeError):
+            v = None
+        if v:
+            return str(v), f"{DOCS_CONFIG} docsVersion"
+    v = cfg.data.get("source_version")
+    return (str(v), "knowledge.yaml source_version") if v else ("", "")
+
+
 def export(cfg: Config, out: Path, batch: str, today: str) -> list[dict]:
     """Write out/files/<path> and out/manifest.csv. Returns the manifest rows."""
     import csv
     project = cfg.data.get("project") or cfg.root.name
     kb_version = str(cfg.data.get("kb_version") or "")
     lang = str(cfg.data.get("canonical_lang") or "en")
+    src_version, src_origin = source_version_default(cfg)
     rows = []
     for d in documents(cfg):
         path = d["path"]
@@ -643,7 +664,12 @@ def export(cfg: Config, out: Path, batch: str, today: str) -> list[dict]:
         else:
             key = "/".join(["prj", project, "kn", *[key_slug(x) for x in parts[1:]]])
             note = ""
-        version = str(fm.get("version") or (kb_version if d["kind"] != "source" else ""))
+        version = str(fm.get("version") or "")
+        if not version and d["kind"] != "source":
+            version = kb_version
+        elif not version and src_version:
+            version = src_version
+            note += f"; version từ {src_origin}"
         title = next((l[2:].strip() for l in d["content"].splitlines() if l.startswith("# ")), Path(path).stem)
         rows.append({
             "file_goc": f"ai-search/sources/{batch}/files/{path}", "key": key, "tieu_de": title,

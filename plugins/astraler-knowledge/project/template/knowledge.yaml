@@ -6,6 +6,8 @@ kb_version: 0.1.0            # the one version of this knowledge base; cards car
 # ask in Vietnamese; the model translates the question. knowledge.py check and push refuse other text.
 # A Vietnamese original can stay in the repo as a translation (listed below), never pushed.
 canonical_lang: {{lang}}
+# source_version: 1.0.0      # version for source pages with no `version:` of their own. Not needed when the
+#                            #   project root has astra-docs.config.json: its `docsVersion` is used first.
 
 sources:                     # folders the keeper reads; `exclude` matches any path part
 {{sources}}

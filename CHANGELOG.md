@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 · 2026-11-16
+
+- `knowledge.py export`: a source page with no `version:` in its frontmatter now takes `docsVersion` from
+  `astra-docs.config.json` in the project root (the astra-document docs site versions its pages as one set),
+  else the new `source_version` in `knowledge.yaml`. The manifest's `ghi_chu` names where the version came
+  from. Before, every such page was flagged "thiếu version" (Spark's first export: 64 pages).
+
 ## 0.4.0 · 2026-11-16
 
 - **Renamed** the skills and the agent from `astraler-knowledge-*` to `astra-knowledge-*`:

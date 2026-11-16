@@ -261,3 +261,19 @@ def test_export_batch_for_astraler_knowledge(tmp_path):
     assert head == kb.MANIFEST_COLS
     assert len(list(csv.DictReader(open(out / "manifest.csv", encoding="utf-8")))) == len(rows)
     assert all(len(r["key"]) <= 128 for r in rows)
+
+
+def test_export_source_version_from_docs_site_then_knowledge_yaml(tmp_path):
+    """A source with no `version:` takes docsVersion (astra-docs.config.json), else knowledge.yaml source_version."""
+    import json
+    root, kbdir = _lumo(tmp_path)
+    cfg = kb.load_config(kbdir)
+    cfg.data["source_version"] = "1.2.0"
+    src = {r["nguon"]: r for r in kb.export(cfg, tmp_path / "a", "b", "2026-11-16")}["lumo: docs/prd.md"]
+    assert src["version"] == "1.2.0" and src["hoi_lai"] == "" and "knowledge.yaml source_version" in src["ghi_chu"]
+    (root / "astra-docs.config.json").write_text(json.dumps({"docsVersion": "4.0.1"}), encoding="utf-8")
+    rows = kb.export(cfg, tmp_path / "c", "b", "2026-11-16")
+    src = {r["nguon"]: r for r in rows}["lumo: docs/prd.md"]
+    assert src["version"] == "4.0.1" and "docsVersion" in src["ghi_chu"]
+    led = {r["nguon"]: r for r in rows}["lumo: knowledge/decisions.md"]
+    assert led["version"] == "0.1.0"                  # cards and ledgers keep kb_version

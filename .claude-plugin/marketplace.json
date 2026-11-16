@@ -11,7 +11,7 @@
       "name": "astraler-knowledge",
       "source": "./plugins/astraler-knowledge",
       "description": "Ask Astraler knowledge (knowledge.astraler.com) from any project, build a project's knowledge/ folder with section-level citations, and pack batches for the knowledge admin to upload.",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "category": "productivity",
       "keywords": [
         "knowledge",

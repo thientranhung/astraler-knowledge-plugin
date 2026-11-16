@@ -108,9 +108,12 @@ of `open` rows in `questions.md` and of open points past their due date in `open
    `knowledge.py export`. It writes `knowledge-outbox/<slug>-<date>/` in the project root with `files/` and
    `manifest.csv`: knowledge cards and ledgers keyed `prj/<slug>/kn/…`, source documents keyed
    `prj/<slug>/src/…`, each with version, status and date. Do not commit `knowledge-outbox/`.
-4. **Every document needs a version** (Astraler knowledge refuses one without). `export` lists the
-   sources with no `version:` in their frontmatter: ask the PM for each, add it to the source's
-   frontmatter, and export again. Cards and ledgers take `kb_version` from `knowledge.yaml`; bump it
+4. **Every document needs a version** (Astraler knowledge refuses one without). A source takes, in order:
+   its own frontmatter `version:`; else `docsVersion` from `astra-docs.config.json` in the project root (a
+   docs site versions its pages as one set); else `source_version` in `knowledge.yaml`. The manifest's
+   `ghi_chu` says which. `export` lists the sources still without one: ask the PM whether the set has one
+   version (put it in `source_version`) or each page has its own (add `version:` to that page), then export
+   again. Do not add `version:` to pages a docs site versions as a set. Cards and ledgers take `kb_version` from `knowledge.yaml`; bump it
    (and add a `CHANGELOG.md` entry) when something changed since the last push.
 5. Tell the PM, in one line each: the folder to hand to the knowledge admin, and that the admin prepares
    and uploads it with `/astra-knowledge-ingest`, after which the team finds it on

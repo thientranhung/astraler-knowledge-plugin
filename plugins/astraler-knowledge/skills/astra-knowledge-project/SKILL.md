@@ -1,6 +1,6 @@
 ---
-name: astraler-knowledge-project
-description: Build and keep a project's second brain, its own knowledge (the `knowledge/` folder in the project repo) from the master template. `init` (now `/astraler-knowledge-init`) creates knowledge/ for a project, `update` has the knowledge keeper agent read the sources and draft cards with section-level citations, `status` lists what changed in the sources and what is not read yet, `ask` answers from the project's knowledge first and Astraler's company knowledge second, `push` packs the approved changes into a batch for Astraler knowledge (knowledge.astraler.com), which the knowledge admin uploads for the whole team and other MCP clients. Use when a project's owner starts its knowledge, after editing PRDs or other project documents, or before telling the team the knowledge is ready.
+name: astra-knowledge-project
+description: Build and keep a project's second brain, its own knowledge (the `knowledge/` folder in the project repo) from the master template. `init` (now `/astra-knowledge-init`) creates knowledge/ for a project, `update` has the knowledge keeper agent read the sources and draft cards with section-level citations, `status` lists what changed in the sources and what is not read yet, `ask` answers from the project's knowledge first and Astraler's company knowledge second, `push` packs the approved changes into a batch for Astraler knowledge (knowledge.astraler.com), which the knowledge admin uploads for the whole team and other MCP clients. Use when a project's owner starts its knowledge, after editing PRDs or other project documents, or before telling the team the knowledge is ready.
 argument-hint: "init [--source <folder>] [--project <slug>] | update | status | ask <question> | push"
 ---
 
@@ -20,18 +20,18 @@ A project's knowledge has two halves. The **authoring half** is `knowledge/` in 
 cards, decisions, open points, answers, questions, issues. The keeper agent drafts, the PM approves.
 The **published half** is `prj/<slug>/` in Astraler knowledge, built from `knowledge/`. The PM does not
 upload it: `push` packs a batch, and the knowledge admin prepares and uploads it with
-`/astraler-knowledge-ingest`. The rest of the team reads the published half with
-`/astraler-knowledge-search`.
+`/astra-knowledge-ingest`. The rest of the team reads the published half with
+`/astra-knowledge-search`.
 
 ## Usage
 
 ```
-/astraler-knowledge-project                            # no argument: do the next step (build, or status)
-/astraler-knowledge-project init [--source …] [--project …]   # shortcut for /astraler-knowledge-init
-/astraler-knowledge-project update                     # keeper reads new and changed sources, drafts cards
-/astraler-knowledge-project status                     # what changed, what is not read, ledger errors
-/astraler-knowledge-project ask <question>             # answer from knowledge/, then company knowledge
-/astraler-knowledge-project push                       # pack a batch for Astraler knowledge, after the PM approves
+/astra-knowledge-project                            # no argument: do the next step (build, or status)
+/astra-knowledge-project init [--source …] [--project …]   # shortcut for /astra-knowledge-init
+/astra-knowledge-project update                     # keeper reads new and changed sources, drafts cards
+/astra-knowledge-project status                     # what changed, what is not read, ledger errors
+/astra-knowledge-project ask <question>             # answer from knowledge/, then company knowledge
+/astra-knowledge-project push                       # pack a batch for Astraler knowledge, after the PM approves
 ```
 
 ## Paths
@@ -40,7 +40,7 @@ This skill's base directory is shown when it loads. From it:
 
 - the template is `../../project/template/`;
 - the script is `../../project/scripts/knowledge.py`, run as `uv run --quiet --script <path> <command>`;
-- the keeper agent is `astraler-knowledge-keeper` (subagent type `astraler-knowledge:astraler-knowledge-keeper`).
+- the keeper agent is `astra-knowledge-keeper` (subagent type `astraler-knowledge:astra-knowledge-keeper`).
 
 Resolve the script path once and reuse it. Every hash in `knowledge/` comes from this script. An
 `astra-mobile-method` plugin older than 3.0.0-alpha.4 carries an older copy of the script: never mix the two in
@@ -53,16 +53,16 @@ one project, and use this one.
 The PM should not have to know the subcommands. With no argument, find where the project is and do
 the next thing, saying in one line what that is:
 
-1. No `knowledge/` → `/astraler-knowledge-init`, then the first **update**, then offer **push**.
+1. No `knowledge/` → `/astra-knowledge-init`, then the first **update**, then offer **push**.
 2. `knowledge/` exists → **status**, and offer **update** or **push** if it shows work to do.
 
 Nothing has to be created or connected first: no Tech lead step, no project Worker, no project key.
 
 ### init
 
-Moved to its own skill on 2026-11-14: `/astraler-knowledge-init` connects to Astraler knowledge, settles the
+Moved to its own skill on 2026-11-14: `/astra-knowledge-init` connects to Astraler knowledge, settles the
 slug and creates `knowledge/`. `init` here, with or without `--source` and `--project`, is kept as a
-shortcut: read `../astraler-knowledge-init/SKILL.md` and follow it with the same arguments.
+shortcut: read `../astra-knowledge-init/SKILL.md` and follow it with the same arguments.
 
 ### update
 
@@ -113,12 +113,12 @@ of `open` rows in `questions.md` and of open points past their due date in `open
    frontmatter, and export again. Cards and ledgers take `kb_version` from `knowledge.yaml`; bump it
    (and add a `CHANGELOG.md` entry) when something changed since the last push.
 5. Tell the PM, in one line each: the folder to hand to the knowledge admin, and that the admin prepares
-   and uploads it with `/astraler-knowledge-ingest`, after which the team finds it on
+   and uploads it with `/astra-knowledge-ingest`, after which the team finds it on
    `knowledge.astraler.com` under `prj/<slug>/`. The admin may file source documents into a finer tree
    under `prj/<slug>/` (one comes from the admin's `slugs.yaml` or a domain plugin; the mobile SPARK tree
    is an example). That is the admin's step, not this skill's. If the PM is the admin and the admin's data
    folder (the one with `brief.yaml`) is on this machine, offer to copy the batch to `sources/<batch>/` and
-   the manifest to `batches/<batch>/manifest.csv` there; the rest is `/astraler-knowledge-ingest`.
+   the manifest to `batches/<batch>/manifest.csv` there; the rest is `/astra-knowledge-ingest`.
 
 The per-project Worker (a `url:` under `publish:` in `knowledge.yaml`) was retired on 2026-11-15 and
 `knowledge.py` no longer talks to it. If a `knowledge.yaml` still has a `url:`, ignore it and pack a batch

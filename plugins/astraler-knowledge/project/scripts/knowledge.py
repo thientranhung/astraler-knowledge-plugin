@@ -604,7 +604,7 @@ def documents(cfg: Config) -> list[dict]:
 # ------------------------------------------------------------------ export (Astraler knowledge)
 # Since 2026-11-13 a project's knowledge goes to Astraler knowledge (Cloudflare AI Search, instance
 # kb-mobile, folder prj/<project>/), uploaded by the knowledge admin from the admin's data folder with
-# /astraler-knowledge-ingest. `export` packs what a push would send into a batch the admin can prepare:
+# /astra-knowledge-ingest. `export` packs what a push would send into a batch the admin can prepare:
 # files/<path> plus manifest.csv in the columns of the data folder's manifest.template.csv.
 # The only key rule here: cards and ledgers go to prj/<project>/kn/…, source documents to prj/<project>/src/….
 # Any finer tree under prj/<project>/ is the admin's (slugs.yaml) or a domain plugin's, not this script's.

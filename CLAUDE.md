@@ -10,14 +10,14 @@ every skill keep the name `astraler-knowledge`.
 (Cloudflare AI Search, namespace `astraler`, instance `kb-mobile`, served by the MCP Worker `astra-knowledge` at
 `https://knowledge.astraler.com/mcp`). It can be installed into any project folder, not only mobile ones.
 
-It does three jobs, after a first run of `/astraler-knowledge-init` (sign-in check; for a project owner, the
+It does three jobs, after a first run of `/astra-knowledge-init` (sign-in check; for a project owner, the
 slug and the `knowledge/` folder):
 
 | Job | Who | Skill |
 |---|---|---|
-| Ask Astraler knowledge (search, read a section, read a document, list) | everyone: PMs, developers, designers, backend, QA | `/astraler-knowledge-search` |
-| Build a project's knowledge in its `knowledge/` folder and pack a batch for upload | the project's owner (a PM) | `/astraler-knowledge-project` (+ agent `astraler-knowledge-keeper`) |
-| Prepare, split, upload and evaluate batches | the knowledge admin (anh Thiện) only; needs a Cloudflare token | `/astraler-knowledge-ingest` |
+| Ask Astraler knowledge (search, read a section, read a document, list) | everyone: PMs, developers, designers, backend, QA | `/astra-knowledge-search` |
+| Build a project's knowledge in its `knowledge/` folder and pack a batch for upload | the project's owner (a PM) | `/astra-knowledge-project` (+ agent `astra-knowledge-keeper`) |
+| Prepare, split, upload and evaluate batches | the knowledge admin (anh Thiện) only; needs a Cloudflare token | `/astra-knowledge-ingest` |
 
 Split out on 2026-11-14 from `astra-mobile-method` (`/Users/tranthien/Documents/5.GITHUB/astra-mobile-method`),
 where these pieces were first built and measured. Design history: `docs/history/mot-kho-kien-thuc.md`.
@@ -43,11 +43,11 @@ where these pieces were first built and measured. Design history: `docs/history/
 plugins/astraler-knowledge/
   .claude-plugin/plugin.json
   .mcp.json                         one server: "astraler-knowledge" → https://knowledge.astraler.com/mcp
-  skills/astraler-knowledge-init/
-  skills/astraler-knowledge-search/
-  skills/astraler-knowledge-project/
-  skills/astraler-knowledge-ingest/
-  agents/astraler-knowledge-keeper.md
+  skills/astra-knowledge-init/
+  skills/astra-knowledge-search/
+  skills/astra-knowledge-project/
+  skills/astra-knowledge-ingest/
+  agents/astra-knowledge-keeper.md
   project/scripts/knowledge.py      THE canonical copy from 2026-11-14 (section hashes are computed here only)
   project/template/                 the master template for a project's knowledge/
   project/tests/
@@ -92,7 +92,7 @@ A plugin update replaces the plugin folder, so nothing is written there.
 - Never write to the Confluence space SPARK; never touch Spark's production `kb/`. Test on a real project the
   admin picks (the fake project Lumo was removed on 2026-11-15).
 - Skills and docs are English; reply to the user in their language.
-- Every skill is named `astraler-knowledge-<name>`.
+- Every skill is named `astra-knowledge-<name>`.
 
 ## After the cut-over (2026-11-14)
 

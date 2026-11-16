@@ -1,7 +1,7 @@
 # workers/project-knowledge: the Worker behind every project knowledge base
 
 > **Retired 2026-11-15.** Every project now goes into the one Astraler knowledge base (AI Search, via
-> `/astraler-knowledge-project push` → a batch → `/astraler-knowledge-ingest`). This code is kept here, at its old
+> `/astra-knowledge-project push` → a batch → `/astra-knowledge-ingest`). This code is kept here, at its old
 > path, as history only: do not deploy it, do not build on it. The last deployment (Lumo staging) was deleted from
 > Cloudflare on 2026-11-15 (Worker, D1, Vectorize, R2, KV). Known: the "recent_changes" test fails because its changelog fixture is dated 2026-11-12.
 

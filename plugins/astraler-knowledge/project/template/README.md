@@ -1,7 +1,7 @@
 # Project knowledge: conventions
 
 Built from the master template in the `astraler-knowledge` plugin, for any Astraler project. Project-specific
-settings are in `knowledge.yaml`. Kept by the `astraler-knowledge-keeper` agent; the PM (the project's owner)
+settings are in `knowledge.yaml`. Kept by the `astra-knowledge-keeper` agent; the PM (the project's owner)
 approves every change.
 
 This folder is the **authoring half**. It lives in git. The published copy is `prj/<project>/` in
@@ -91,7 +91,7 @@ point. 4. No card: say "the KB does not have this yet" and add a row to `questio
 
 ## Publishing
 
-`/astraler-knowledge-project push` runs `knowledge.py export`, which packs a batch in
+`/astra-knowledge-project push` runs `knowledge.py export`, which packs a batch in
 `knowledge-outbox/<project>-<date>/` in the project root (not committed) for the knowledge admin to upload to `prj/<project>/` in
 Astraler knowledge (cards and ledgers under `prj/<project>/kn/`, source documents under `prj/<project>/src/`).
 Every document in it needs a version: sources carry `version:` in their frontmatter,

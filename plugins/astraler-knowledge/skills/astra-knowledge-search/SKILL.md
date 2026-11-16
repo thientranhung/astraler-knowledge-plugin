@@ -1,5 +1,5 @@
 ---
-name: astraler-knowledge-search
+name: astra-knowledge-search
 description: Ask Astraler knowledge, the company's one knowledge base. Facts about the project you are working on (a rule, a price, a screen, a data field, a decision, what is still open) come from that project's knowledge; how Astraler works (standards, playbooks, frameworks, how to read a metric) comes from company knowledge. The answer keeps the two apart, cites each source, and says how settled it is (draft, in review, final). Use when anyone on the team (PM, developer, designer, backend, QA) asks a question rather than asking for a document, "theo playbook thì…", "đội mình làm X thế nào", "dự án này đã chốt gì về…", "what does the team have on…".
 argument-hint: "<question>"
 ---
@@ -22,7 +22,7 @@ Read-only. This skill never adds to or changes Astraler knowledge.
 ## Usage
 
 ```
-/astraler-knowledge-search $ARGUMENTS
+/astra-knowledge-search $ARGUMENTS
 ```
 
 ## 1. Which part answers
@@ -47,7 +47,7 @@ nothing, search again in English (keep product names, event names and ids as the
 - **The project's own folder first, when it is there.** If the working folder has `knowledge/` (`kb/` in an
   older project; cards,
   `decisions.md`, `open.md`, `answers.md`, `issues.md`), read it before the server: it is the freshest copy,
-  drafts included. Follow `/astraler-knowledge-project` § ask for citing, maturity and stale sections.
+  drafts included. Follow `/astra-knowledge-project` § ask for citing, maturity and stale sections.
 - **The server.** The tools belong to the MCP server `astraler-knowledge`. They may be named
   `mcp__plugin_astraler-knowledge_astraler-knowledge__…` and may be deferred; look them up before deciding
   the server is missing.
@@ -98,11 +98,11 @@ straight from the source document and was not checked against the rest of the pr
 
 - **Project question, nothing in the project's knowledge:** say so plainly. If the working folder has
   `knowledge/` (or the older `kb/`), add a row to its `questions.md` (date, asker, channel `session`, why it could not be
-  answered), as `/astraler-knowledge-project` § ask step 5 does; the project's owner reads that list.
+  answered), as `/astra-knowledge-project` § ask step 5 does; the project's owner reads that list.
   Otherwise write a short question the asker can send to the project's owner: what they need, why it matters
   for their work, and what was found nearby. Do not promise an answer time.
 - **How-to, nothing in company knowledge:** say Astraler has no document for it, then answer from general
-  practice, labelled as such. Documents are added by the knowledge admin (`/astraler-knowledge-ingest`); if
+  practice, labelled as such. Documents are added by the knowledge admin (`/astra-knowledge-ingest`); if
   the asker has one that belongs there, name it.
 
 ## Errors
@@ -110,14 +110,14 @@ straight from the source document and was not checked against the rest of the pr
 Say what the server said and never present an error as "no results".
 
 - **Not signed in, or access refused:** say it once, with how: `/mcp` → `astraler-knowledge` → Authenticate,
-  with the team key from the knowledge admin (`/astraler-knowledge-init` checks it). Never ask the asker to
+  with the team key from the knowledge admin (`/astra-knowledge-init` checks it). Never ask the asker to
   paste the key into the chat.
 - **Another server with the same tool names.** An older plugin install may still bring the old knowledge
   server (`astra-mobile-knowledge`, `pm.kb.astraler.com`) with the same tool names. That server was deleted
   on 2026-11-15, so it only fails. This skill uses only `astraler-knowledge`. Do not try another server to
   get around an error; suggest removing the old plugin or server instead.
 
-**When not to use:** to build or update a project's knowledge, `/astraler-knowledge-project`. To load
-documents into Astraler knowledge, `/astraler-knowledge-ingest` (knowledge admin only). A domain plugin such
+**When not to use:** to build or update a project's knowledge, `/astra-knowledge-project`. To load
+documents into Astraler knowledge, `/astra-knowledge-ingest` (knowledge admin only). A domain plugin such
 as `astra-mobile-method` may add its own skills on top of this one (audits against a playbook, what to do
 next).

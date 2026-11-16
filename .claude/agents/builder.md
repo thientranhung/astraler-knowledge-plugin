@@ -52,7 +52,7 @@ Trả lời anh bằng tiếng Việt, gọn, xưng em. Skill, agent, docs trong
    - frontmatter `name` = tên thư mục; mọi đường dẫn `../../…` skill nhắc tới phải tồn tại
    - sửa code rồi thì grep lại docs xem có câu nào mô tả hành vi cũ
    - đổi tên tool hay thêm tool ở Worker: sửa cả skill search/ingest, rồi báo hai phiên ở dưới
-4. Thêm skill mới: tên `astraler-knowledge-<tên>`. Đổi version thì đổi ba chỗ: `plugin.json`, `marketplace.json`
+4. Thêm skill mới: tên `astra-knowledge-<tên>`. Đổi version thì đổi ba chỗ: `plugin.json`, `marketplace.json`
    của repo này, và `marketplace.json` của repo chung `astraler-plugins` (`~/Documents/2.DEV/2.PRIVATE/astraler-plugins`).
 5. Chưa cài thử vào dự án thật thì nói rõ là chưa, kèm lệnh cài:
    `/plugin marketplace add thientranhung/astraler-plugins` rồi
@@ -110,7 +110,7 @@ là cái gật của anh.
 - Remote: `thientranhung/astraler-knowledge-plugin` (private). Marketplace chung `thientranhung/astraler-plugins`
   (private) liệt kê `astraler-knowledge` 0.3.0 và `astraler-document` 0.4.0. Mỗi phiên chỉ sửa entry của mình. astraler-document
   không khai server MCP riêng, nó dùng `astraler-knowledge` nếu có: đổi tên tool thì báo cả phiên đó.
-- Chưa cài thử vào dự án nào. v0.2.0 (`/astraler-knowledge-init`) chưa thử; anh sẽ thử trên dự án thật.
+- Chưa cài thử vào dự án nào. v0.2.0 (`/astra-knowledge-init`) chưa thử; anh sẽ thử trên dự án thật.
 - `CONTRACT.md` còn là draft, chờ bàn với astraler-documents.
 - Export ghi `file_goc` theo tên thư mục `ai-search`: đổi tên thư mục dữ liệu thì sửa ở `knowledge.py`.
 - Hai Worker về repo này ngày 2026-11-14 (subtree 37bb219, 9536ac0; 1c2f6dc). astra-mobile-method đã xoá phía họ (1110997).
@@ -126,5 +126,9 @@ là cái gật của anh.
   anh duyệt, GitHub Action chạy `upload.py` bằng token trong Secrets; sau là tool ghi trong Worker gateway, khoá
   ghi riêng từng PM, chỉ ghi `prj/<slug>/`. Không đưa PM token Cloudflare (không giới hạn theo thư mục được).
 - Q-008 và các câu trượt eval41 (xem HANDOFF bên dữ liệu): có thể sửa ở cách skill search chọn `scope`. Chưa xem.
+
+- 0.4.0 (2026-11-16): skill và agent đổi sang `astra-knowledge-*` (anh quyết); tên plugin, server MCP, tool giữ nguyên.
+  Các repo còn gọi tên cũ (chỉ đọc, đã báo phiên của họ): astraler-pm-knowledge-base (`pm-knowledge-update.md`,
+  CLAUDE.md, README), astra-mobile-method (README, setup/, docs/).
 
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

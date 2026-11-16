@@ -1,5 +1,5 @@
 ---
-name: astraler-knowledge-init
+name: astra-knowledge-init
 description: First run of the astraler-knowledge plugin in a folder. Checks that the `astraler-knowledge` MCP server (Astraler knowledge, knowledge.astraler.com) is signed in, asks whether the user only wants to ask Astraler knowledge or owns a project whose documents should join it, and for a project owner settles the project's slug (its id in Astraler knowledge, `prj/<slug>/`), checks it against what is already there, and creates the project's `knowledge/` folder from the master template. Run again, it reports where the folder stands. Use right after installing the plugin, when someone asks how to connect to Astraler knowledge, or when a project should start publishing its documents to it.
 argument-hint: "[--source <folder>] [--project <slug>]"
 ---
@@ -36,12 +36,12 @@ Call `list_documents` (no scope) on the `astraler-knowledge` server. Keep the re
 ### 2. Who is this for
 
 If `knowledge/knowledge.yaml` exists in the folder Claude Code runs from, `--project` was passed, or this was
-started from `/astraler-knowledge-project`, this is a project owner: go to step 3.
+started from `/astra-knowledge-project`, this is a project owner: go to step 3.
 
 Otherwise ask once: does the user only want to ask Astraler knowledge, or do they own a project whose
 documents should join it?
 
-- **Only asking:** done. Point to `/astraler-knowledge-search <question>`, with one example: company
+- **Only asking:** done. Point to `/astra-knowledge-search <question>`, with one example: company
   standards (`scope: "company"`) or a project by its slug.
 - **A project owner** (a PM, whatever their title): step 3.
 
@@ -79,20 +79,20 @@ Work in the project root, the folder Claude Code runs from.
 
 Finish with three lines: connected or not; the slug and whether it was new or already in Astraler
 knowledge; `knowledge/` created, already there, or not wanted. Then the next step:
-`/astraler-knowledge-project update` (the keeper reads the sources), and later
-`/astraler-knowledge-project push` (packs a batch the knowledge admin uploads).
+`/astra-knowledge-project update` (the keeper reads the sources), and later
+`/astra-knowledge-project push` (packs a batch the knowledge admin uploads).
 
 Run again on a folder already set up, this skill does steps 1, 3.2 and 5 only: a check, not a setup.
 
 ## Called by another plugin
 
 A domain plugin such as `astra-mobile-method` may run this at the end of its own project setup:
-`/astraler-knowledge-init --source <folder> --project <slug>`. The owner is still asked when the slug is
+`/astra-knowledge-init --source <folder> --project <slug>`. The owner is still asked when the slug is
 already in Astraler knowledge.
 
 ## Rules
 
-- Nothing is published here. Publishing is `/astraler-knowledge-project push`, then the knowledge admin.
+- Nothing is published here. Publishing is `/astra-knowledge-project push`, then the knowledge admin.
 - Never edit a source document, and never overwrite an existing `knowledge/`.
 - The team key is the knowledge admin's to give; it never goes into the chat or a file.
 - Never touch Spark's production `kb/`; test with a fake project.

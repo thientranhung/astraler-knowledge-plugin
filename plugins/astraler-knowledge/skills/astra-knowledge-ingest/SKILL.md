@@ -1,5 +1,5 @@
 ---
-name: astraler-knowledge-ingest
+name: astra-knowledge-ingest
 description: Prepare documents and load them into Astraler knowledge (Cloudflare AI Search behind the astra-knowledge Worker, knowledge.astraler.com), then measure search quality. Covers the batch manifest, versions, splitting documents into search-friendly parts, spreadsheets, metadata, upload, pruning, and eval. Use when the knowledge admin adds or updates documents (Confluence or Jira exports, PDFs, markdown, a project's push batch), asks why search returns the wrong section, or changes the AI Search instance. Triggers - "ingest", "nạp tài liệu", "đẩy lên knowledge", "chuẩn bị lô", "AI Search".
 argument-hint: "prepare <batch> | upload <batch> | eval | status"
 ---
@@ -11,7 +11,7 @@ argument-hint: "prepare <batch> | upload <batch> | eval | status"
 > change are now in this plugin's repo, `docs/history/mot-kho-kien-thuc.md`. Every number below was measured, not assumed; re-measure before changing a rule.
 >
 > **For the knowledge admin only.** It needs a Cloudflare token for the account that holds the instance.
-> Anyone else who asks is pointed to the admin, or to `/astraler-knowledge-project push` for their own project.
+> Anyone else who asks is pointed to the admin, or to `/astra-knowledge-project push` for their own project.
 
 Reply in the admin's language. Uploading is publishing: the whole team reads it. **Nothing is uploaded,
 deleted or reconfigured without the admin's yes.**
@@ -66,7 +66,7 @@ never printed or pasted into chat.
    batch (it reads `eval/queries.json` next to the data folder and the manifest of batch `upstream-76c074e`, so it
    only runs on the admin's current data). Report the position of the right source, not just hit or miss.
 
-**A project's batch:** `/astraler-knowledge-project push` writes `knowledge-outbox/<slug>-<date>/` in the
+**A project's batch:** `/astra-knowledge-project push` writes `knowledge-outbox/<slug>-<date>/` in the
 project, with `files/` and a manifest already keyed `prj/<slug>/kn/…` and `prj/<slug>/src/…`.
 1. Copy the folder to `sources/<batch>/` and the manifest to `batches/<batch>/`.
 2. If `slugs.yaml` defines a tree for the project (SPARK for a mobile project), re-key its standard documents

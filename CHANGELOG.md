@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 · 2026-11-16
+
+- **Renamed** the skills and the agent from `astraler-knowledge-*` to `astra-knowledge-*`:
+  `/astra-knowledge-init`, `/astra-knowledge-search`, `/astra-knowledge-project`, `/astra-knowledge-ingest`, and the
+  agent `astra-knowledge-keeper` (subagent type `astraler-knowledge:astra-knowledge-keeper`). The old slash
+  commands are gone; anything that calls them must use the new names.
+- Unchanged: the plugin name `astraler-knowledge` (install with `astraler-knowledge@astraler-plugins`), the MCP
+  server `astraler-knowledge` and its sign-in, and the tool names.
+- The search skill says the old server `pm.kb.astraler.com` is deleted.
+
 ## 0.3.0 · 2026-11-15
 
 - `knowledge.py push` and `pull-questions` are removed, with `--publish-url`: the per-project Worker they

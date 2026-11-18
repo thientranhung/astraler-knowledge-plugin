@@ -133,6 +133,9 @@ là cái gật của anh.
   rồi `source_version` trong `knowledge.yaml`. Câu hỏi mở số 3 của `CONTRACT.md` coi như có lời đáp; còn chờ
   astra-document xác nhận tên `docsVersion` và chỗ đặt file.
 - 0.5.1 (2026-11-18, Spark báo): hash toàn chữ số YAML đọc thành số; `check` so theo giá trị YAML, keeper ghi hash trong ngoặc kép.
+- 0.5.2 (2026-11-18, Spark đề xuất): skill search tìm bằng tiếng Anh trước, tiếng Việt là lượt tìm thứ hai. Hướng dẫn
+  trong Worker đã sửa theo nhưng **chưa deploy** (việc của anh). Chờ anh quyết: `search_knowledge` tự chạy hai lượt
+  rồi gộp bằng RRF; `prepare.py` bỏ hoặc hạ hạng mục "Change history".
   Các repo còn gọi tên cũ (chỉ đọc, đã báo phiên của họ): astraler-pm-knowledge-base (`pm-knowledge-update.md`,
   CLAUDE.md, README), astra-mobile-method (README, setup/, docs/).
 

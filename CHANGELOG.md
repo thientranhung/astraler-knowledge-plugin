@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.2 · 2026-11-18
+
+- `/astra-knowledge-search` searches in English first: the agent translates a Vietnamese question itself
+  (names and ids kept), adds the Vietnamese wording when the English results are thin or the scope holds
+  Vietnamese documents, and merges by section id. Before, English was only a retry after nothing was found.
+  Reported from Spark: the Vietnamese query ranked an unrelated page first, the English one had three
+  relevant hits.
+- The Worker's server instructions and the `q` description say the same (`workers/knowledge-gateway`);
+  they reach users once the admin deploys the Worker.
+
 ## 0.5.1 · 2026-11-18
 
 - `knowledge.py check`: a card hash made only of digits (`608746132551`) no longer reads as changed. Unquoted,

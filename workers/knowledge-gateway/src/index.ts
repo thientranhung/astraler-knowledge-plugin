@@ -124,7 +124,7 @@ const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        q: { type: 'string', description: 'Question or keywords, Vietnamese or English' },
+        q: { type: 'string', description: 'Question or keywords. English ranks best: translate a Vietnamese question first, keeping names and ids' },
         scope: { type: 'string', description: SCOPE_DESC },
         file_path: { type: 'string', description: 'Only search inside this document (a `document` value from a result, or from list_documents)' },
         k: { type: 'number', description: 'Number of results, 1-30, default 8' },
@@ -154,7 +154,7 @@ const SERVER_INFO = {
 const INSTRUCTIONS = `Astraler knowledge: how Astraler builds and runs mobile apps, and what each mobile project has decided.
 Use it whenever a question touches Astraler's way of working (PRDs, bets, roadmapping, experiments, Amplitude, data taxonomy, metrics, retention, activation, onboarding, paywalls, lifecycle marketing, ASO, product strategy) or a named Astraler project.
 How to use it:
-- search_knowledge first. Narrow with scope: 'company' for playbooks and standards, a project slug such as 'spark' for that project. Questions can be in Vietnamese; the documents are mostly English.
+- search_knowledge first. Narrow with scope: 'company' for playbooks and standards, a project slug such as 'spark' for that project. The documents are mostly English and ranking works best in English: translate a Vietnamese question to English yourself (keep product names, screen names, event names and ids as they are) and search that first; run the Vietnamese wording too when the English results are thin or the scope holds Vietnamese documents, then merge by section id.
 - A result is one section. To read it whole use get_section with its id; for a process or a summary of a whole document, use get_document with its document path.
 - list_documents (or get_document "_map.md") shows what the knowledge base holds.
 - Answer from what the documents say, and cite each fact as document title, section and version. If the knowledge base has nothing on it, say so rather than answering from general knowledge.`;

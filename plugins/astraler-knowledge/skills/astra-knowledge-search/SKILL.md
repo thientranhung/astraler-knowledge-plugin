@@ -41,8 +41,12 @@ answer for the rest of the session. Never pick a project for them. `list_documen
 
 ## 2. Search
 
-The documents are mostly English; questions can be Vietnamese or English. If a Vietnamese question finds
-nothing, search again in English (keep product names, event names and ids as they are).
+The documents are mostly English, and the ranking works best in English; questions can be Vietnamese or
+English. **Search in English first:** translate a Vietnamese question yourself, keeping product names, screen
+names, event names and ids as they are ("Slideshow banner trên Discover do ai cấu hình" → "who configures the
+Discover Slideshow banners"). Run the Vietnamese wording as a second search too when the English one is thin,
+or when the scope holds Vietnamese documents (`list_documents`, or a Vietnamese title in the results). Merge
+the two result lists: one entry per section `id`, sections found by both first. Answer in the asker's language.
 
 - **The project's own folder first, when it is there.** If the working folder has `knowledge/` (`kb/` in an
   older project; cards,

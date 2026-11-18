@@ -105,7 +105,7 @@ là cái gật của anh.
   `gh release create astraler-knowledge--v<x.y.z>`. astra-mobile-method khai `dependencies: ["astraler-knowledge"]`.
 - Bịa hay sửa một con số, một quyết định trong tài liệu nguồn.
 
-## Đang mở (2026-11-16)
+## Đang mở (2026-11-18)
 
 - Remote: `thientranhung/astraler-knowledge-plugin` (private). Marketplace chung `thientranhung/astraler-plugins`
   (private) liệt kê `astraler-knowledge` và `astra-document` (tên cũ `astraler-document`, đổi ở 0.8.0; repo vẫn là
@@ -132,6 +132,7 @@ là cái gật của anh.
 - 0.5.0 (2026-11-16, phản hồi của Spark): source không có `version:` lấy `docsVersion` trong `astra-docs.config.json`,
   rồi `source_version` trong `knowledge.yaml`. Câu hỏi mở số 3 của `CONTRACT.md` coi như có lời đáp; còn chờ
   astra-document xác nhận tên `docsVersion` và chỗ đặt file.
+- 0.5.1 (2026-11-18, Spark báo): hash toàn chữ số YAML đọc thành số; `check` so theo giá trị YAML, keeper ghi hash trong ngoặc kép.
   Các repo còn gọi tên cũ (chỉ đọc, đã báo phiên của họ): astraler-pm-knowledge-base (`pm-knowledge-update.md`,
   CLAUDE.md, README), astra-mobile-method (README, setup/, docs/).
 

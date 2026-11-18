@@ -277,3 +277,13 @@ def test_export_source_version_from_docs_site_then_knowledge_yaml(tmp_path):
     assert src["version"] == "4.0.1" and "docsVersion" in src["ghi_chu"]
     led = {r["nguon"]: r for r in rows}["lumo: knowledge/decisions.md"]
     assert led["version"] == "0.1.0"                  # cards and ledgers keep kb_version
+
+
+def test_unquoted_all_digit_hash_still_matches():
+    """YAML reads an unquoted all-digit hash as an int (and 0 + digits 0-7 as octal); it still matches."""
+    import yaml
+    for h in ("608746132551", "012345670123", "3f1c9a0b77de", "018946132551"):
+        loaded = yaml.safe_load(f"hash: {h}")["hash"]
+        assert kb.hash_matches(loaded, h), h
+        assert not kb.hash_matches(loaded, "608746132552")
+    assert not kb.hash_matches(True, "608746132551")

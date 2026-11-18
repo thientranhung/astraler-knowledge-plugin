@@ -50,7 +50,7 @@ updated: 2026-11-12
 sources:                    # one entry per section, never "§2, §5"
   - file: docs/prd.md
     section: "§2"
-    hash: 3f1c9a0b77de      # hash of that section only
+    hash: "3f1c9a0b77de"    # hash of that section only; always quoted (an all-digit hash is a number to YAML)
 ```
 
 One idea per line. Lines that hold an open point say so on that line. Cards and ledger cells are
@@ -64,7 +64,7 @@ included. Numbered headings get `§2`, `§2.1`; others are cited by their text. 
 subsections also has `§2 (lead)`, its own text before the first subsection. Cite the narrowest
 section that holds the fact: cite `Title (lead)` for a document's intro, never the `#` title,
 which covers the whole file. Hashes come from
-the plugin's `knowledge.py` only, so the keeper and the push agree. When a section changes, only the
+the plugin's `knowledge.py` only, so the keeper and `check` agree. When a section changes, only the
 cards and answers that cite it are flagged.
 
 ## Ledgers

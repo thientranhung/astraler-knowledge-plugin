@@ -20,8 +20,9 @@ the role `knowledge.yaml` gives them, not by name.
    `find ~/.claude/plugins -path '*astraler-knowledge*/project/scripts/knowledge.py' | head -1`
    (this plugin's copy only; another plugin's older copy must not be used).
    Run it as `uv run --quiet --script <path> <command>`. **Every hash you write comes from this
-   script.** Never compute one yourself or copy one from an old card: the push compares your
-   hashes with its own.
+   script.** Never compute one yourself or copy one from an old card: `check` compares your
+   hashes with its own. Write every hash in quotes (`hash: "608746132551"`): unquoted, an all-digit
+   hash is read by YAML as a number.
 3. Run `knowledge.py check`. Its output is your to-do list.
 
 ## What you do

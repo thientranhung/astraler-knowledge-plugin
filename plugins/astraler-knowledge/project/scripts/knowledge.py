@@ -16,7 +16,7 @@ Run it with uv:
 The folder is `knowledge/` (with `knowledge.yaml`). A project set up before the rename has `kb/`
 (with `kb.yaml`); every command reads it the same way, so nothing has to be moved.
 
-The keeper agent and the push script must compute the same hash for the same
+The keeper agent and `check` must compute the same hash for the same
 section, so the rules live here and nowhere else.
 
 Section rules
@@ -120,6 +120,15 @@ def normalise(text: str) -> str:
 
 def short_hash(text: str) -> str:
     return hashlib.sha256(normalise(text).encode("utf-8")).hexdigest()[:12]
+
+
+def hash_matches(h, cur: str) -> bool:
+    """A frontmatter hash against the current one. Unquoted, an all-digit hash loads from YAML as an int
+    (`608746132551`), and one of a 0 and digits 0-7 as an octal int (`012345670123` -> 1432303699), so an
+    int counts as equal when it is what YAML made of `cur`."""
+    if isinstance(h, int) and not isinstance(h, bool):
+        return (str(h) == cur or (re.fullmatch(r"0[0-7]+", cur) is not None and int(cur, 8) == h))
+    return str(h) == cur
 
 
 @dataclass
@@ -394,7 +403,7 @@ def check(cfg: Config) -> Report:
         cur = section_hash(d, sec)
         if cur is None:
             r.stale.append(f"{where}: `{rel}` has no section `{sec}` any more (renamed or removed)")
-        elif h and cur != h:
+        elif h and not hash_matches(h, cur):
             r.stale.append(f"{where}: `{rel}#{sec or '_file'}` changed ({h} -> {cur})")
         elif not h:
             r.errors.append(f"{where}: citation of `{rel}#{sec}` has no hash")

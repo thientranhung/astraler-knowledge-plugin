@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 · 2026-11-18
+
+- `knowledge.py check`: a card hash made only of digits (`608746132551`) no longer reads as changed. Unquoted,
+  YAML loads it as a number (and `0` + digits 0-7 as octal); `check` now compares what YAML made of it.
+  Reported from Spark's keeper run.
+- The keeper writes every hash in quotes; the template README example is quoted.
+
 ## 0.5.0 · 2026-11-16
 
 - `knowledge.py export`: a source page with no `version:` in its frontmatter now takes `docsVersion` from

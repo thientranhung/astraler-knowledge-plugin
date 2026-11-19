@@ -44,8 +44,10 @@ never printed or pasted into chat.
    - **`version` is mandatory.** Take it from the source: the Confluence page version, the version in the PDF, or
      `version:` in the frontmatter. A document without one gets `1.0` only when the admin says so; otherwise write
      `?` in `hoi_lai` and ask.
-   - **`tom_tat`:** 2–3 sentences in Vietnamese, from the document only, with no numbers it does not contain. A
-     Vietnamese summary on an English document is what lets Vietnamese questions find it.
+   - **`tom_tat`:** 2–3 sentences in English, from the document only, with no numbers it does not contain.
+     Astraler knowledge is English only (2026-11-19): `tieu_de`, `loai` and every other text that reaches the
+     header block are English too. A source written in Vietnamese is uploaded as an English translation (a copy
+     in the batch, the source untouched), with `ngon_ngu: en`; ask the admin when no translation exists.
    - **`tu_khoa`** (optional, `;`-separated): a term the answer hangs on that sits in a list item or bold label, not
      in any heading, e.g. `ICE Score` in Bets and Roadmapping. `prepare.py` adds it to the title of the part that
      contains it (whole phrase, same case). The text is not changed. Use it only for a measured miss in eval.
@@ -54,8 +56,13 @@ never printed or pasted into chat.
    - Reading many documents to write summaries: spread them over a few subagents, read-only, each returning JSON.
 3. **Split with the script, never by hand:**
    `uv run --with tiktoken --with openpyxl python3 <scripts>/prepare.py <batch>`.
-   It writes `kb-mobile/<key>` and `batches/<batch>/parts.csv`. Then check that no text was lost: join the parts
-   without their header blocks, compare with the original line by line, and expect 0 differences.
+   It writes `kb-mobile/<key>` and `batches/<batch>/parts.csv`. It drops a docs-site anchor pin at the end of a
+   heading (`## Market Power {#mp}` → `## Market Power`, also in the title) in these copies only; the source keeps
+   it. Then check that no text was lost: join the parts without their header blocks, compare with the original
+   line by line, and expect no differences other than those pins. Removing pins renames a part whose first heading
+   carried one (`…/03-market-power-mp.md` → `…/03-market-power.md`): re-preparing an uploaded batch leaves the
+   old keys on AI Search until the admin approves `upload.py --prune`. Text before a document's first heading
+   becomes a part labelled `Introduction` (`…/01-intro.md`; before 2026-11-19 `Mở đầu`, `…/01-mo-dau.md`).
 4. **Stop for the admin's approval** of the manifest and the diff.
 5. **Upload:** `CF_TOKEN=… uv run --with requests --with pyyaml python3 <scripts>/upload.py <batch> --no-wait`.
    - Add `--prune <prefix>` (for example `co/pm/` or `prj/lumo/`) only when the batch replaces everything under

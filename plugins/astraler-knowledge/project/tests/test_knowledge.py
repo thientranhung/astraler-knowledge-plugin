@@ -279,6 +279,19 @@ def test_export_source_version_from_docs_site_then_knowledge_yaml(tmp_path):
     assert led["version"] == "0.1.0"                  # cards and ledgers keep kb_version
 
 
+def test_export_title_drops_anchor_pin(tmp_path):
+    """A docs-site H1 `# Title {#id}` gives the manifest title `Title`; the file itself is copied unchanged."""
+    root, kbdir = _lumo(tmp_path)
+    prd = root / "docs" / "prd.md"
+    text = prd.read_text(encoding="utf-8")
+    prd.write_text(re.sub(r"(?m)^# .*$", "# Pinned {#pinned}", text, count=1), encoding="utf-8")
+    cfg = kb.load_config(kbdir)
+    out = tmp_path / "out"
+    src = {r["nguon"]: r for r in kb.export(cfg, out, "b", "2026-11-19")}["lumo: docs/prd.md"]
+    assert src["tieu_de"] == "Pinned"
+    assert "{#pinned}" in (out / "files" / "docs" / "prd.md").read_text(encoding="utf-8")
+
+
 def test_unquoted_all_digit_hash_still_matches():
     """YAML reads an unquoted all-digit hash as an int (and 0 + digits 0-7 as octal); it still matches."""
     import yaml

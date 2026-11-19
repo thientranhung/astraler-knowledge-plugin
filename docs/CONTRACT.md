@@ -17,7 +17,7 @@ frontmatter, the manifest fills itself.
 | Title | header block | `tieu_de` | |
 | Type | header block | `loai` | e.g. PRD, bet, experiment, playbook (list owned by astra-document) |
 | Owner | header block | `owner` | a role or a name |
-| Summary | header block, part 1 only | `tom_tat` | 2–3 sentences in Vietnamese, from the document only |
+| Summary | header block, part 1 only | `tom_tat` | 2–3 sentences in English, from the document only (the KB is English only, 2026-11-19) |
 | Replaces | manifest | `thay_cho` | key of the document this one supersedes |
 
 Version of a docs site page: the site versions its pages as one set, `docsVersion` in `astra-docs.config.json`

@@ -2,7 +2,7 @@
 //
 // Key layout (astraler-pm-knowledge-base: ai-search/rules.md): a short document is one item, `co/pm/std/prd-guideline.md`;
 // a long one is split into parts `co/pm/std/prd-guideline/01-context.md`, `02-….md`, … Every part starts
-// with a header block: `# <title> — <section>` and `> **<type> · <scope> · v<version> · <status> · <date> · phần i/n**`.
+// with a header block: `# <title> — <section>` and `> **<type> · <scope> · v<version> · <status> · <date> · part i/n**` (`phần i/n` before 2026-11-19).
 
 export type Filter = Record<string, unknown>;
 

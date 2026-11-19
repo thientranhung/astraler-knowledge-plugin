@@ -7,7 +7,7 @@ Ghi  ai-search/kb-mobile/<key>            (tài liệu ngắn: một file)
      ai-search/kb-mobile/<key bỏ .md>/NN-<mục>.md   (tài liệu dài: nhiều phần)
      ai-search/batches/<lô>/parts.csv     (mỗi file sẽ upload một dòng, kèm metadata)
 
-Không sửa chữ của tài liệu gốc: chỉ bỏ dòng H1, cắt theo mục và thêm khối đầu file.
+Không sửa chữ của tài liệu gốc: chỉ bỏ dòng H1, bỏ ghim `{#id}` cuối heading, cắt theo mục và thêm khối đầu file.
 Dòng có `loai_bo` hoặc `hoi_lai` thì bỏ qua và in ra để hỏi lại.
 """
 import csv
@@ -22,7 +22,7 @@ import tiktoken
 ENC = tiktoken.get_encoding("cl100k_base")  # AI Search đếm token bằng cl100k_base
 BUDGET = 900        # token mỗi file, kể cả khối đầu: dưới chunk 1024 → mỗi file ≈ một chunk
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import knowledge_root  # noqa: E402
+from common import knowledge_root, strip_heading_pins  # noqa: E402
 
 ROOT = knowledge_root()                             # thư mục dữ liệu của người giữ kho (có brief.yaml)
 CONTENT = ROOT.parent                               # thư mục cha (file_goc tính từ đây, ví dụ ai-search/sources/…)
@@ -124,14 +124,14 @@ def header(r: dict, part: str, i: int, n: int) -> str:
     """Khối đầu file. Tóm tắt của cả tài liệu chỉ nằm ở phần 1: lặp nó ở mọi phần làm các phần
     của một tài liệu trông giống nhau khi embed, tìm đúng mục kém đi (eval41, 2026-11-13)."""
     k = r["key"]
-    who = f"Dự án {k.split('/')[1].capitalize()}" if k.startswith("prj/") else "Công ty"
+    who = f"Project {k.split('/')[1].capitalize()}" if k.startswith("prj/") else "Company"   # English, like the KB (2026-11-19)
     sec = f" — {part}" if part else ""
-    pos = f" · phần {i}/{n}" if n > 1 else ""
+    pos = f" · part {i}/{n}" if n > 1 else ""
     lines = [f"# {r['tieu_de']}{sec}", "",
              f"> **{r['loai']} · {who} · v{r['version']} · {r['status']} · {r['doc_date']}{pos}**"]
     if i == 1:
-        lines.append(f"> Tóm tắt: {r['tom_tat']}")
-    lines.append(f"> Nguồn: {r['nguon']} · Owner: {r['owner']}")
+        lines.append(f"> Summary: {r['tom_tat']}")
+    lines.append(f"> Source: {r['nguon']} · Owner: {r['owner']}")
     return "\n".join(lines) + "\n\n"
 
 
@@ -166,6 +166,7 @@ def main(batch: str, tree: str = "kb-mobile") -> None:
         if why:
             skipped.append((r["file_goc"], why)); continue
         src = CONTENT / r["file_goc"]
+        r["tieu_de"] = strip_heading_pins("# " + r["tieu_de"])[2:]   # tiêu đề lấy từ H1 có thể còn ghim `{#id}`
         key = r["key"]
         meta = {k: r[k] for k in ("version", "is_latest", "status", "platform", "doc_date")}
         if key.endswith(".md") and src.suffix == ".xlsx":   # bảng tính: mỗi sheet thành một mục có header
@@ -178,6 +179,7 @@ def main(batch: str, tree: str = "kb-mobile") -> None:
             text = src.read_text(encoding="utf-8")
         text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)   # frontmatter: version… đã nằm trong khối đầu file
         text = re.sub(r"\A\s*# [^\n]*\n", "", text)     # H1 được thay bằng khối đầu file
+        text = strip_heading_pins(text)                 # `## Tên {#id}` → `## Tên`: chỉ ở bản nạp, không sửa gốc
         hsize = ntok(header(r, "x" * 240, 1, 9))   # phần 1 mang tóm tắt: khối đầu dài nhất
         body_budget = BUDGET - hsize
         whole = header(r, "", 1, 1) + text.strip() + "\n"
@@ -203,9 +205,9 @@ def main(batch: str, tree: str = "kb-mobile") -> None:
             label = "; ".join(names + subs)   # đủ mọi mục và mục con: tên mục là thứ tìm kiếm cần thấy
             if len(label) > 240:
                 label = label[:237] + "…"
-            if not names:
-                label = "Mở đầu"
-            first = names[0].split(" › ")[-1] if names else "mo-dau"
+            if not names:   # text before the first heading; English like the documents (was "Mở đầu", 2026-11-19)
+                label = "Introduction"
+            first = names[0].split(" › ")[-1] if names else "intro"
             k = f"{key[:-3]}/{i:02d}-{slug(first)}.md"
             if len(k) > 128:
                 sys.exit(f"key quá 128 ký tự: {k}")

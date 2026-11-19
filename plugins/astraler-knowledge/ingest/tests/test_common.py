@@ -74,3 +74,21 @@ def test_nothing_found_is_a_clear_error(tmp_path, monkeypatch):
         common.knowledge_root()
     msg = str(e.value)
     assert "brief.yaml" in msg and "ASTRALER_KNOWLEDGE_ROOT" in msg
+
+
+def test_strip_heading_pins():
+    src = ("## Market Power {#mp}\n"
+           "Text with {#not-a-heading} stays.\n"
+           "### SoV (Share of Voice)   {#sov}\n"
+           "```md\n## In code {#keep}\n```\n"
+           "#### Plain heading\n"
+           "~~~\n# Tilde fence {#keep2}\n~~~\n"
+           "# H1 {#top}")
+    assert common.strip_heading_pins(src) == (
+        "## Market Power\n"
+        "Text with {#not-a-heading} stays.\n"
+        "### SoV (Share of Voice)\n"
+        "```md\n## In code {#keep}\n```\n"
+        "#### Plain heading\n"
+        "~~~\n# Tilde fence {#keep2}\n~~~\n"
+        "# H1")

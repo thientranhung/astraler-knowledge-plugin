@@ -120,11 +120,11 @@ const SCOPE_DESC = "Where to search: 'company' (co/: playbooks, CPO standards, g
 const MCP_TOOLS = [
   {
     name: 'search_knowledge',
-    description: "Search Astraler knowledge: company playbooks and best practice for building and running mobile apps (product strategy, CPO PRD and bets standards, analytics and Amplitude guides, growth), and each mobile project's documents. Vietnamese or English. Returns the best sections, at most two per document; read one with get_section, or the whole document with get_document.",
+    description: "Search Astraler knowledge: company playbooks and best practice for building and running mobile apps (product strategy, CPO PRD and bets standards, analytics and Amplitude guides, growth), and each mobile project's documents. English only: translate the question into English first. Returns the best sections, at most two per document; read one with get_section, or the whole document with get_document.",
     inputSchema: {
       type: 'object',
       properties: {
-        q: { type: 'string', description: 'Question or keywords. English ranks best: translate a Vietnamese question first, keeping names and ids' },
+        q: { type: 'string', description: 'Question or keywords in English. The knowledge base is English: translate any other language first, keeping product terms, abbreviations and ids as written (MP, SoV, B1)' },
         scope: { type: 'string', description: SCOPE_DESC },
         file_path: { type: 'string', description: 'Only search inside this document (a `document` value from a result, or from list_documents)' },
         k: { type: 'number', description: 'Number of results, 1-30, default 8' },
@@ -147,14 +147,14 @@ const SERVER_INFO = {
   name: 'astra-knowledge',
   title: 'Astraler knowledge',
   version: '0.2.0',
-  description: "Astraler's knowledge base for building and running mobile apps: company playbooks, the CPO's PRD, bet and experiment standards, analytics and Amplitude guides, growth playbooks, and each mobile project's documents. Vietnamese or English.",
+  description: "Astraler's knowledge base for building and running mobile apps: company playbooks, the CPO's PRD, bet and experiment standards, analytics and Amplitude guides, growth playbooks, and each mobile project's documents. English only.",
   websiteUrl: 'https://knowledge.astraler.com',
 };
 
 const INSTRUCTIONS = `Astraler knowledge: how Astraler builds and runs mobile apps, and what each mobile project has decided.
 Use it whenever a question touches Astraler's way of working (PRDs, bets, roadmapping, experiments, Amplitude, data taxonomy, metrics, retention, activation, onboarding, paywalls, lifecycle marketing, ASO, product strategy) or a named Astraler project.
 How to use it:
-- search_knowledge first. Narrow with scope: 'company' for playbooks and standards, a project slug such as 'spark' for that project. The documents are mostly English and ranking works best in English: translate a Vietnamese question to English yourself (keep product names, screen names, event names and ids as they are) and search that first; run the Vietnamese wording too when the English results are thin or the scope holds Vietnamese documents, then merge by section id.
+- search_knowledge first. Narrow with scope: 'company' for playbooks and standards, a project slug such as 'spark' for that project. The knowledge base is English: translate the question into English before calling search_knowledge, keeping product names, screen names, event names, abbreviations and ids as written (MP, SoV, B1). Do not also search the untranslated wording; when results are thin, rephrase in English. Answer in the asker's language.
 - A result is one section. To read it whole use get_section with its id; for a process or a summary of a whole document, use get_document with its document path.
 - list_documents (or get_document "_map.md") shows what the knowledge base holds.
 - Answer from what the documents say, and cite each fact as document title, section and version. If the knowledge base has nothing on it, say so rather than answering from general knowledge.`;

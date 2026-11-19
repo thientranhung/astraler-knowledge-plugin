@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0 · 2026-11-19
+
+- Astraler knowledge is English only (admin's decision, 2026-11-19). `prepare.py` writes the header block in
+  English: `Project <Slug>` / `Company`, `part i/n`, `Summary:`, `Source:` (was `Dự án`, `Công ty`, `phần`,
+  `Tóm tắt`, `Nguồn`). `knowledge.py export` labels sources `Document` and warnings `Warning` (was `Tài liệu`,
+  `Cảnh báo`). The ingest skill and `CONTRACT.md` ask for an English `tom_tat`. Batches already uploaded keep the
+  old header until they are prepared and uploaded again.
+- `/astra-knowledge-search` and the Worker's instructions: translate the question into English, keeping terms
+  and ids as written, and search only that; the second Vietnamese search from 0.5.2 is gone (App Inception's
+  rerun: English and Vietnamese both 5/14 at position 1). The Worker text reaches users once the admin deploys.
+- `prepare.py` drops docs-site anchor pins at the end of headings (`## Market Power {#mp}` → `## Market Power`)
+  in the upload copy, outside code fences, and in the document title; the source is not changed. The pins were
+  noise in chunk titles and bodies (reported from App Inception: 1,733 pins across the current source batches).
+  Part keys built from a pinned heading lose the pin's slug, so re-preparing an uploaded batch leaves the old
+  keys on AI Search until a `--prune` run.
+- `knowledge.py export` drops the pin from the manifest title (`tieu_de`) too.
+- A part that starts before the first heading is labelled `Introduction` (key `…/01-intro.md`) instead of
+  `Mở đầu` (`…/01-mo-dau.md`): the label showed up in search results as a Vietnamese section title on English
+  documents (reported from App Inception, 76 parts under `prj/inception/`). Re-preparing renames these keys too.
+
 ## 0.5.2 · 2026-11-18
 
 - `/astra-knowledge-search` searches in English first: the agent translates a Vietnamese question itself

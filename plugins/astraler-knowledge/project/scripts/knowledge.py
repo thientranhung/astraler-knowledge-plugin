@@ -619,7 +619,7 @@ def documents(cfg: Config) -> list[dict]:
 # Any finer tree under prj/<project>/ is the admin's (slugs.yaml) or a domain plugin's, not this script's.
 MANIFEST_COLS = ["file_goc", "key", "tieu_de", "loai", "version", "is_latest", "status", "platform", "doc_date",
                  "ngon_ngu", "nguon", "owner", "ngay_review", "tom_tat", "thay_cho", "loai_bo", "hoi_lai", "ghi_chu"]
-KIND_LABEL = {"card": "Card", "ledger": "Ledger", "source": "Tài liệu", "changelog": "Changelog", "warning": "Cảnh báo"}
+KIND_LABEL = {"card": "Card", "ledger": "Ledger", "source": "Document", "changelog": "Changelog", "warning": "Warning"}
 
 
 def key_slug(part: str) -> str:
@@ -680,6 +680,7 @@ def export(cfg: Config, out: Path, batch: str, today: str) -> list[dict]:
             version = src_version
             note += f"; version từ {src_origin}"
         title = next((l[2:].strip() for l in d["content"].splitlines() if l.startswith("# ")), Path(path).stem)
+        title = re.sub(r"[ \t]*\{#[^}\s]+\}$", "", title)   # a docs-site anchor pin, `# Title {#id}`
         rows.append({
             "file_goc": f"ai-search/sources/{batch}/files/{path}", "key": key, "tieu_de": title,
             "loai": KIND_LABEL.get(d["kind"], d["kind"]), "version": version, "is_latest": "true",

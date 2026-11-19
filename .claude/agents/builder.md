@@ -138,5 +138,14 @@ là cái gật của anh.
   rồi gộp bằng RRF; `prepare.py` bỏ hoặc hạ hạng mục "Change history".
   Các repo còn gọi tên cũ (chỉ đọc, đã báo phiên của họ): astraler-pm-knowledge-base (`pm-knowledge-update.md`,
   CLAUDE.md, README), astra-mobile-method (README, setup/, docs/).
+- 0.6.0 (2026-11-19, App Inception báo, anh quyết): kho chỉ tiếng Anh. Khối đầu `prepare.py` tiếng Anh, nhãn
+  `Document`/`Warning`, `tom_tat` tiếng Anh; search chỉ tìm câu đã dịch sang tiếng Anh (bỏ lượt tiếng Việt của 0.5.2).
+  `prepare.py` bỏ ghim `{#id}` ở heading và tiêu đề; phần trước heading đầu tên `Introduction` (`01-intro.md`).
+  Hai thay đổi này đổi key: nạp lại cần một lần `--prune`. Còn chờ anh: deploy Worker (hướng dẫn tìm mới); nạp lại
+  các lô cũ (Spark, `co/`, Inception) với khối đầu và `tom_tat` tiếng Anh; phía dữ liệu sửa `loai` trong `brief.yaml`,
+  `rules.md` (chưa báo, không có phiên đang mở); `keyword_match_mode=and` làm câu thường ra 0 kết quả (cấu hình
+  instance, anh quyết); thẻ concept (schema nháp đã gửi anh: thẻ thường + `kind: concept`, `term`, `aliases`,
+  `related`; chờ anh quyết khai glossary, mỗi thuật ngữ một heading (bàn với astra-document), định nghĩa làm `tom_tat`).
+  Bên dự án Inception anh tự trả lời, em không nhắn họ về bản phát hành.
 
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

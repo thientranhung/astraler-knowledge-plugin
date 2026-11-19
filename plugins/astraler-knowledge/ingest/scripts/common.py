@@ -11,6 +11,7 @@ The scripts live in the plugin; the data lives in the admin's own repo, never in
 (a plugin update replaces the plugin folder).
 """
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -34,3 +35,20 @@ def knowledge_root() -> Path:
         tried.append(str(Path(c).resolve()))
     sys.exit("astraler-knowledge: no data folder found (a folder holding brief.yaml). Set ASTRALER_KNOWLEDGE_ROOT "
              "to it, or run from it or from the repo that has knowledge/ai-search/. Looked in:\n  " + "\n  ".join(tried))
+
+
+PIN = re.compile(r"^(#{1,6} .*?)[ \t]*\{#[^}\s]+\}[ \t]*$")
+
+
+def strip_heading_pins(text: str) -> str:
+    """Drop `{#id}` anchor pins at the end of Markdown headings, outside code fences.
+
+    Docs sites pin heading anchors (`## Market Power {#mp}`); in an upload copy the pin is noise in the chunk
+    title and the body. Used on the ingest copy only, never on the source document (2026-11-19).
+    """
+    out, fence = [], False
+    for line in text.split("\n"):
+        if line.strip().startswith(("```", "~~~")):
+            fence = not fence
+        out.append(line if fence else PIN.sub(r"\1", line))
+    return "\n".join(out)

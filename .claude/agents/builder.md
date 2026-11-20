@@ -147,5 +147,9 @@ là cái gật của anh.
   instance, anh quyết); thẻ concept (schema nháp đã gửi anh: thẻ thường + `kind: concept`, `term`, `aliases`,
   `related`; chờ anh quyết khai glossary, mỗi thuật ngữ một heading (bàn với astra-document), định nghĩa làm `tom_tat`).
   Bên dự án Inception anh tự trả lời, em không nhắn họ về bản phát hành.
+- 0.6.1 (2026-11-20): `upload.py` liệt kê item thử lại trang lỗi và đòi khớp `total_count`, `--prune` dừng nếu thiếu
+  (Inception: 1.100/2.702, "0 cũ" mà còn 916). Worker gửi `reranking.match_threshold: 0`: reranker chấm câu "What is X?"
+  0,06–0,18, `score_threshold` 0,4 của instance cắt hết. Inception đã hạ `score_threshold` instance về 0 (2026-11-19,
+  anh giao); anh tự ghi vào `brief.yaml`. Anh cho ra 0.6.1 và deploy Worker (gồm cả hướng dẫn tiếng Anh của 0.6.0).
 
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

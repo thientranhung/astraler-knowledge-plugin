@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFilters, clampK, diversify, docOf, folderRange, parseHeader, partsOf, scopePrefix, snippet, type Chunk } from '../src/logic';
+import { buildFilters, clampK, searchOptions, diversify, docOf, folderRange, parseHeader, partsOf, scopePrefix, snippet, type Chunk } from '../src/logic';
 
 describe('keys and documents', () => {
   it('maps parts to their document and single files to themselves', () => {
@@ -52,5 +52,18 @@ describe('results', () => {
     expect(clampK(undefined)).toBe(8);
     expect(clampK(100)).toBe(30);
     expect(clampK('3')).toBe(3);
+  });
+});
+
+describe('searchOptions', () => {
+  it('states its own thresholds so the instance cannot empty a search', () => {
+    const o = searchOptions({ q: 'what is MP', scope: 'inception' }, 8) as any;
+    expect(o.reranking).toEqual({ match_threshold: 0 });
+    expect(o.retrieval).toMatchObject({ match_threshold: 0.3, keyword_match_mode: 'or', max_num_results: 24 });
+    expect(o.retrieval.retrieval_type).toBeUndefined();
+  });
+  it('maps mode to retrieval_type', () => {
+    expect((searchOptions({ mode: 'semantic' }, 8) as any).retrieval.retrieval_type).toBe('vector');
+    expect((searchOptions({ mode: 'keyword' }, 20) as any).retrieval).toMatchObject({ retrieval_type: 'keyword', max_num_results: 50 });
   });
 });

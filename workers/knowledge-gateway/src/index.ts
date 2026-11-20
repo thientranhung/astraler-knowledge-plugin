@@ -4,7 +4,7 @@
 // It keeps the tool names of the old PM knowledge base Worker (search_knowledge, get_section, get_document,
 // list_documents), so the plugins switch by changing a URL. Design: docs/proposals/mot-kho-kien-thuc.md.
 import { OAuthProvider, AuthorizationError, CimdFetchError, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
-import { buildFilters, clampK, diversify, docOf, parseHeader, partsOf, scopePrefix, snippet, type Chunk, type SearchArgs } from './logic';
+import { clampK, searchOptions, diversify, docOf, parseHeader, partsOf, scopePrefix, snippet, type Chunk, type SearchArgs } from './logic';
 
 // The AI Search binding types are only in workers-types/experimental; these are the parts this Worker uses.
 interface ItemInfo { id: string; key: string; status?: string; metadata?: Record<string, unknown> }
@@ -61,11 +61,8 @@ async function readItem(env: Env, it: ItemInfo): Promise<string> {
 async function searchKnowledge(env: Env, a: SearchArgs) {
   const q = String(a.q ?? '').trim();
   const k = clampK(a.k);
-  const retrieval: Record<string, unknown> = { filters: buildFilters(a), max_num_results: Math.min(50, k * 3), match_threshold: 0.3, keyword_match_mode: 'or' };
-  if (a.mode === 'semantic') retrieval.retrieval_type = 'vector';
-  if (a.mode === 'keyword') { retrieval.retrieval_type = 'keyword'; retrieval.keyword_match_mode = 'or'; }
   const t = Date.now();
-  const r = await inst(env).search({ messages: [{ role: 'user', content: q }], ai_search_options: { retrieval } });
+  const r = await inst(env).search({ messages: [{ role: 'user', content: q }], ai_search_options: searchOptions(a, k) });
   // _map.md (the table of contents) is for get_document, not a search hit: it names every topic and crowds answers out.
   const hits = (r.chunks ?? []).filter((c) => !c.item.key.startsWith('_'));
   const picked = a.file_path ? hits.slice(0, k) : diversify(hits, k);

@@ -59,6 +59,16 @@ export function buildFilters(a: SearchArgs): Filter {
   return f;
 }
 
+// Every search states its own thresholds, so an instance setting cannot silently empty it. The reranker
+// (bge-reranker-base) scores short "What is X?" questions at 0.06-0.18, and the instance score_threshold 0.4 then
+// cut every hit (App Inception, 2026-11-19). Reranking itself stays as the instance sets it.
+export function searchOptions(a: SearchArgs, k: number): Record<string, unknown> {
+  const retrieval: Record<string, unknown> = { filters: buildFilters(a), max_num_results: Math.min(50, k * 3), match_threshold: 0.3, keyword_match_mode: 'or' };
+  if (a.mode === 'semantic') retrieval.retrieval_type = 'vector';
+  if (a.mode === 'keyword') retrieval.retrieval_type = 'keyword';
+  return { retrieval, reranking: { match_threshold: 0 } };
+}
+
 export interface Header { title: string; section: string; label: string }
 
 /** Read the header block AI Search keeps at the top of every part. */

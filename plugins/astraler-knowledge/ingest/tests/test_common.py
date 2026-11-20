@@ -92,3 +92,43 @@ def test_strip_heading_pins():
         "#### Plain heading\n"
         "~~~\n# Tilde fence {#keep2}\n~~~\n"
         "# H1")
+
+
+def pages(n_items, per=50, fail=None):
+    """A fake paged listing of n_items; `fail` maps page -> list of responses to return before the real one."""
+    fail = {k: list(v) for k, v in (fail or {}).items()}
+    def fetch(page):
+        if fail.get(page):
+            x = fail[page].pop(0)
+            if isinstance(x, Exception):
+                raise x
+            return x
+        res = [{"key": f"k{i}"} for i in range((page - 1) * per, min(page * per, n_items))]
+        return {"success": True, "result": res, "result_info": {"total_count": n_items}}
+    return fetch
+
+
+def test_list_all_pages_whole():
+    assert len(common.list_all_pages(pages(120), sleep=lambda s: None)) == 120
+    assert len(common.list_all_pages(pages(100), sleep=lambda s: None)) == 100
+
+
+def test_list_all_pages_retries_failed_page_instead_of_stopping():
+    """A 429 or empty error page used to end the listing early (1100 of 2702)."""
+    f = pages(120, fail={2: [{"success": False, "result": [], "errors": [{"message": "rate limited"}]},
+                             ConnectionError("reset")]})
+    assert len(common.list_all_pages(f, sleep=lambda s: None)) == 120
+
+
+def test_list_all_pages_gives_up_loudly():
+    f = pages(120, fail={2: [{"success": False, "result": []}] * 5})
+    with pytest.raises(common.ListingError):
+        common.list_all_pages(f, sleep=lambda s: None)
+
+
+def test_list_all_pages_refuses_count_mismatch():
+    def fetch(page):   # items deleted during listing: short page, total still says 120
+        return {"success": True, "result": [{"key": "x"}] * (50 if page == 1 else 10),
+                "result_info": {"total_count": 120}}
+    with pytest.raises(common.ListingError):
+        common.list_all_pages(fetch, sleep=lambda s: None)

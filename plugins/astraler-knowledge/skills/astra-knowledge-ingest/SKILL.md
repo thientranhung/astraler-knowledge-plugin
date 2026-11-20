@@ -66,7 +66,10 @@ never printed or pasted into chat.
 4. **Stop for the admin's approval** of the manifest and the diff.
 5. **Upload:** `CF_TOKEN=… uv run --with requests --with pyyaml python3 <scripts>/upload.py <batch> --no-wait`.
    - Add `--prune <prefix>` (for example `co/pm/` or `prj/lumo/`) only when the batch replaces everything under
-     that prefix, and only with the admin's yes.
+     that prefix, and only with the admin's yes. Prune lists the whole instance first: a failed or rate-limited
+     page is retried, and the count must match the API's `total_count`, else it stops without deleting. If it
+     stops, wait for indexing and deletes to settle and run it again. It prints the items listed, how many are
+     stale and how many were deleted.
    - Indexing drains slowly, roughly 10 files a minute. Wait until every item is `completed` before running an eval.
 6. **Eval:** `uv run --with requests --with pyyaml python3 <scripts>/eval.py` for the batch's real questions
    (10–30 in `eval/questions.yaml`, each with its expected source). `eval41.py` replays the 41 questions of the first

@@ -19,7 +19,7 @@ import requests
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import knowledge_root  # noqa: E402
+from common import ListingError, knowledge_root, list_all_pages  # noqa: E402
 
 ROOT = knowledge_root()                             # thư mục dữ liệu của người giữ kho (có brief.yaml)
 BRIEF = yaml.safe_load(open(ROOT / "brief.yaml", encoding="utf-8"))
@@ -28,14 +28,10 @@ BASE = (f"https://api.cloudflare.com/client/v4/accounts/{BRIEF['account_id']}/ai
 
 
 def list_items(token: str) -> list[dict]:
-    out, page = [], 1
-    while True:
-        r = requests.get(f"{BASE}/items", headers={"Authorization": f"Bearer {token}"},
-                         params={"page": page, "per_page": 50}, timeout=60).json()
-        out += r.get("result") or []
-        if len(r.get("result") or []) < 50:
-            return out
-        page += 1
+    """Mọi item của instance; ListingError nếu không đọc đủ (trang lỗi hay 429 không còn bị coi là trang cuối)."""
+    return list_all_pages(lambda page: requests.get(
+        f"{BASE}/items", headers={"Authorization": f"Bearer {token}"},
+        params={"page": page, "per_page": 50}, timeout=60).json())
 
 
 def meta(row: dict) -> dict:
@@ -119,10 +115,23 @@ def main() -> None:
     print(f"{ok} thành công, {fail} lỗi; log: {log}")
     if a.prune and not a.key and not a.only:
         keep = {r["key"] for r in rows}
-        stale = [it for it in list_items(token) if it["key"].startswith(a.prune) and it["key"] not in keep]
+        try:
+            items = list_items(token)
+        except ListingError as e:   # danh sách thiếu thì không xoá gì: "0 cũ" trên danh sách thiếu là sai
+            sys.exit(f"không prune: {e}")
+        stale = [it for it in items if it["key"].startswith(a.prune) and it["key"] not in keep]
+        gone = 0
         for it in stale:
-            requests.delete(f"{BASE}/items/{it['id']}", headers={"Authorization": f"Bearer {token}"}, timeout=60)
-        print(f"đã xoá {len(stale)} item cũ dưới {a.prune}")
+            try:
+                d = requests.delete(f"{BASE}/items/{it['id']}", headers={"Authorization": f"Bearer {token}"},
+                                    timeout=60).json()
+            except (requests.RequestException, ValueError):
+                d = {}
+            if d.get("success"):
+                gone += 1
+            else:
+                print(f"lỗi xoá: {it['key']}")
+        print(f"{len(items)} item trong instance; {len(stale)} cũ dưới {a.prune}; đã xoá {gone}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.1 · 2026-11-20
+
+- Worker `search_knowledge` sends `reranking.match_threshold: 0` on every search, next to its own retrieval
+  threshold. With reranking on, the reranker scored short "What is X?" questions at 0.06–0.18 and the instance
+  `score_threshold` 0.4 cut every hit, so plain questions returned 0 results (found by App Inception, 2026-11-19;
+  they set the instance `score_threshold` to 0 the same day). The instance setting can no longer empty a search.
+  Reaches users once the admin deploys the Worker.
+- `upload.py --prune`: the item listing no longer ends early on a failed page. A 429, a 5xx, `success: false` or a
+  connection reset used to read as the last page, so prune worked from a partial list (1,100 of 2,702 items) and
+  reported "0 stale" with 916 left (reported from App Inception). Each page is now retried with backoff, the
+  total must match `result_info.total_count`, and prune stops without deleting when it does not. Each delete is
+  checked, and the summary prints listed / stale / deleted.
+
 ## 0.6.0 · 2026-11-19
 
 - Astraler knowledge is English only (admin's decision, 2026-11-19). `prepare.py` writes the header block in

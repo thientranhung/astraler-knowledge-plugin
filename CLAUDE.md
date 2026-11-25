@@ -103,6 +103,7 @@ one. A folder with an older `astra-mobile-method` install may still list the old
 
 The admin data moved to `~/Documents/5.GITHUB/astraler-pm-knowledge-base` (`ai-search/` at its root) on
 2026-11-14. The Workers moved here the same day (`workers/`).
+That repo moved to `~/Documents/1.DATA/7.Astraler/astraler-pm-knowledge-base` on 2026-11-25; its `ai-inside/` is the data folder of `kb-inside`.
 
 ## Tests
 

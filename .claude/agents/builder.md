@@ -160,7 +160,9 @@ là cái gật của anh.
 - 0.7.0 (2026-11-25, anh gật hướng "một Worker, chọn instance theo scope"): Worker phục vụ `kb-mobile` và `kb-inside`
   (Jira/Confluence nội bộ, data folder `ai-inside/`), `ROUTES` theo tiền tố key, `scope: inside`; sửa lỗi biến dùng
   chung giữa request; tool tách ra `src/mcp.ts`. Sửa lỗi 0.6.2: link có ngoặc, H1 làm chương, in nghiêng làm mất sao
-  của glob. Chưa commit. Chờ anh: tạo `kb-inside` cùng model/chunk/reranking với `kb-mobile`, deploy, eval Inside và
-  eval41; có gom key Inside về một tiền tố (`co/inside/…`) không.
+  của glob. Key Inside gom về `co/inside/` (chốt với phiên `7-astraler-58`). Anh cho phát hành và deploy: tag
+  `astraler-knowledge--v0.7.0` (4db11c0), Worker version `e6530370` (2026-11-25). Thử sau deploy: `inside` và
+  `company` ra Jira; ba câu mobile không bị kb-inside chen. Chờ: phiên Inside đổi key, nạp lại với `--prune co/`
+  (anh gật), eval Inside ~12 câu, eval41.
 
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

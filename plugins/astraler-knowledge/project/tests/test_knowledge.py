@@ -292,6 +292,19 @@ def test_export_title_drops_anchor_pin(tmp_path):
     assert "{#pinned}" in (out / "files" / "docs" / "prd.md").read_text(encoding="utf-8")
 
 
+def test_export_title_from_frontmatter_first(tmp_path):
+    """A docs-site page names itself in `title:` and may have no `# ` line: that title wins, not the file stem."""
+    root, kbdir = _lumo(tmp_path)
+    prd = root / "docs" / "prd.md"
+    fm, body_lines, _ = kb.split_frontmatter(prd.read_text(encoding="utf-8"))
+    body = "\n".join(l for l in body_lines if not l.startswith("# "))
+    lines = ["---"] + [f"{k}: {v}" for k, v in fm.items() if k != "title"] + ["title: Paywall PRD", "---", ""]
+    prd.write_text("\n".join(lines) + body, encoding="utf-8")
+    cfg = kb.load_config(kbdir)
+    src = {r["nguon"]: r for r in kb.export(cfg, tmp_path / "out", "b", "2026-11-25")}["lumo: docs/prd.md"]
+    assert src["tieu_de"] == "Paywall PRD"
+
+
 def test_unquoted_all_digit_hash_still_matches():
     """YAML reads an unquoted all-digit hash as an int (and 0 + digits 0-7 as octal); it still matches."""
     import yaml

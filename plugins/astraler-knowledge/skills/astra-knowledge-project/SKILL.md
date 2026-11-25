@@ -68,8 +68,14 @@ shortcut: read `../astra-knowledge-init/SKILL.md` and follow it with the same ar
 
 1. Run `knowledge.py check`. If it has errors, show them first.
 2. Start the keeper agent with: the script path, the project root, and the scope (sources not in
-   `index.md` yet, plus every citation listed under "SOURCE CHANGED"). For a large first read,
-   tell it to take one source document per pass and report after each.
+   `index.md` yet, plus every citation listed under "SOURCE CHANGED").
+   **Split a large scope into several keeper runs**, one after another, never in parallel (they share the
+   ledgers and their ids). Spark's run over 118 documents hit a ten-minute tool limit (2026-11-24). Group the
+   scope by source folder, about 20–30 documents a run (a starting point, not measured), and
+   tell each run "part i of n" with its share of the scope. Only the last part bumps `kb_version` and writes
+   the `CHANGELOG.md` entry for the whole update. Run `knowledge.py check` between runs; if one stops early,
+   start the next from what `check` still lists. For a large first read, also tell it to take one source
+   document per pass and report after each.
 3. When it returns, run `knowledge.py check` again and show the PM, in their language:
    - cards created or changed, with maturity;
    - new rows in `issues.md`, high severity first;

@@ -7,8 +7,11 @@ Ghi  ai-search/kb-mobile/<key>            (tài liệu ngắn: một file)
      ai-search/kb-mobile/<key bỏ .md>/NN-<mục>.md   (tài liệu dài: nhiều phần)
      ai-search/batches/<lô>/parts.csv     (mỗi file sẽ upload một dòng, kèm metadata)
 
-Không sửa chữ của tài liệu gốc: chỉ bỏ dòng H1, bỏ ghim `{#id}` cuối heading, cắt theo mục và thêm khối đầu file.
-Dòng có `loai_bo` hoặc `hoi_lai` thì bỏ qua và in ra để hỏi lại.
+Không sửa chữ của tài liệu gốc: chỉ bỏ dòng H1, dọn phần đánh dấu của docs site (common.clean_source: ghim `{#id}`,
+khối Mermaid trong <details>, :::note Source, đích của link nội bộ, ảnh thành "(Image: alt)", in nghiêng; `--raw` để
+giữ nguyên), cắt theo mục và thêm khối đầu file. Bản gốc trong sources/ không đổi.
+Dòng có `loai_bo`, `hoi_lai`, thiếu version, thiếu tom_tat hay tom_tat tiếng Việt thì bỏ qua và in ra để hỏi lại.
+Sau khi cắt, ghép các phần lại so với bản đã dọn: dòng nào mất thì in ra và thoát mã 1.
 """
 import csv
 import re
@@ -22,7 +25,7 @@ import tiktoken
 ENC = tiktoken.get_encoding("cl100k_base")  # AI Search đếm token bằng cl100k_base
 BUDGET = 900        # token mỗi file, kể cả khối đầu: dưới chunk 1024 → mỗi file ≈ một chunk
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import knowledge_root, strip_heading_pins  # noqa: E402
+from common import clean_source, knowledge_root, looks_vietnamese, lost_lines, strip_heading_pins  # noqa: E402
 
 ROOT = knowledge_root()                             # thư mục dữ liệu của người giữ kho (có brief.yaml)
 CONTENT = ROOT.parent                               # thư mục cha (file_goc tính từ đây, ví dụ ai-search/sources/…)
@@ -98,7 +101,19 @@ def pieces(text: str, budget: int, level: int = 2) -> list[tuple[str, str]]:
             continue
         cur = []
         for b in blocks(body):
-            bs = split_table(b, budget) if b.lstrip().startswith("|") and ntok(b) > budget else [b]
+            if b.lstrip().startswith("|") and ntok(b) > budget:
+                bs = split_table(b, budget)
+            elif ntok(b) > budget and not any(l.lstrip().startswith(("```", "~~~", "|")) for l in b.split("\n")):
+                # A long list or paragraph run with no blank lines (and no fence or table inside): cut between
+                # lines into chunks under the budget, each chunk keeping its single line breaks.
+                bs, cur_lines = [], []
+                for line in b.split("\n"):
+                    if cur_lines and ntok("\n".join(cur_lines + [line])) > budget:
+                        bs.append("\n".join(cur_lines)); cur_lines = []
+                    cur_lines.append(line)
+                bs.append("\n".join(cur_lines))
+            else:
+                bs = [b]
             for x in bs:
                 if cur and ntok("\n\n".join(cur + [x])) > budget:
                     out.append((title, "\n\n".join(cur))); cur = []
@@ -154,19 +169,22 @@ def xlsx_to_md(path: Path) -> str:
     return "\n\n".join(out) + "\n"
 
 
-def main(batch: str, tree: str = "kb-mobile") -> None:
+def main(batch: str, tree: str = "kb-mobile", raw: bool = False) -> None:
     global OUT
     OUT = ROOT / tree
     bdir = ROOT / "batches" / batch
     rows = list(csv.DictReader(open(bdir / "manifest.csv", encoding="utf-8")))
-    parts, skipped = [], []
+    parts, skipped, lost, warn, dropped = [], [], [], [], {}
     for r in rows:
         why = r.get("loai_bo") or r.get("hoi_lai") or ("thiếu version" if not r.get("version") else "") \
-            or ("thiếu tom_tat" if r["key"].endswith(".md") and not r.get("tom_tat") else "")
+            or ("thiếu tom_tat" if r["key"].endswith(".md") and not r.get("tom_tat") else "") \
+            or ("tom_tat không phải tiếng Anh" if looks_vietnamese(r.get("tom_tat", "")) else "")
         if why:
             skipped.append((r["file_goc"], why)); continue
         src = CONTENT / r["file_goc"]
         r["tieu_de"] = strip_heading_pins("# " + r["tieu_de"])[2:]   # tiêu đề lấy từ H1 có thể còn ghim `{#id}`
+        if looks_vietnamese(r["tieu_de"] + " " + r.get("loai", "")):   # kho chỉ tiếng Anh (2026-11-19)
+            warn.append((r["key"], f"tieu_de/loai có chữ tiếng Việt: {r['tieu_de']} · {r.get('loai', '')}"))
         key = r["key"]
         meta = {k: r[k] for k in ("version", "is_latest", "status", "platform", "doc_date")}
         if key.endswith(".md") and src.suffix == ".xlsx":   # bảng tính: mỗi sheet thành một mục có header
@@ -179,7 +197,9 @@ def main(batch: str, tree: str = "kb-mobile") -> None:
             text = src.read_text(encoding="utf-8")
         text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)   # frontmatter: version… đã nằm trong khối đầu file
         text = re.sub(r"\A\s*# [^\n]*\n", "", text)     # H1 được thay bằng khối đầu file
-        text = strip_heading_pins(text)                 # `## Tên {#id}` → `## Tên`: chỉ ở bản nạp, không sửa gốc
+        # `## Tên {#id}` → `## Tên` luôn; còn lại (Mermaid, :::note Source, link, ảnh, in nghiêng) trừ khi --raw.
+        # Chỉ ở bản nạp, không sửa gốc. Spark đo: trang nhỏ đi khoảng 20%, kết quả sạch hơn (2026-11-24).
+        text = strip_heading_pins(text) if raw else clean_source(text, dropped)
         hsize = ntok(header(r, "x" * 240, 1, 9))   # phần 1 mang tóm tắt: khối đầu dài nhất
         body_budget = BUDGET - hsize
         whole = header(r, "", 1, 1) + text.strip() + "\n"
@@ -190,6 +210,7 @@ def main(batch: str, tree: str = "kb-mobile") -> None:
             dst = OUT / key; dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_text(whole, encoding="utf-8")
             parts.append({"key": key, "tokens": ntok(whole), **meta}); continue
+        bodies = []
         if (OUT / key).exists():
             (OUT / key).unlink()
         gs = group(pieces(text, body_budget), body_budget)
@@ -212,9 +233,11 @@ def main(batch: str, tree: str = "kb-mobile") -> None:
             if len(k) > 128:
                 sys.exit(f"key quá 128 ký tự: {k}")
             doc = header(r, label, i, len(gs)) + body.strip() + "\n"
+            bodies.append(body)
             dst = OUT / k; dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_text(doc, encoding="utf-8")
             parts.append({"key": k, "tokens": ntok(doc), **meta})
+        lost += [(key, l) for l in lost_lines(text, "\n".join(bodies))]   # cắt không được làm mất chữ
     with open(bdir / ("parts.csv" if tree == "kb-mobile" else f"parts-{tree}.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["key", "tokens", "version", "is_latest", "status", "platform", "doc_date"])
         w.writeheader(); w.writerows(parts)
@@ -224,6 +247,15 @@ def main(batch: str, tree: str = "kb-mobile") -> None:
         print(f"  bỏ qua: {f}: {why}")
     for p in over:
         print(f"  vượt: {p['key']} ({p['tokens']})")
+    if dropped:
+        print(f"  dọn: bỏ {dropped.get('details', 0)} khối <details> Mermaid, {dropped.get('source_note', 0)} :::note Source")
+    for k, why in warn:
+        print(f"  kiểm: {k}: {why}")
+    if lost:
+        print(f"MẤT CHỮ: {len(lost)} dòng của bản đã dọn không có trong phần nào. Đừng upload, báo plugin:")
+        for k, l in lost[:20]:
+            print(f"  {k}: {l[:100]}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
@@ -232,6 +264,7 @@ if __name__ == "__main__":
     ap.add_argument("batch")
     ap.add_argument("--tree", default="kb-mobile", help="thư mục cây key, theo instance (mặc định kb-mobile)")
     ap.add_argument("--budget", type=int, default=BUDGET, help="token mỗi file, kể cả khối đầu; dưới chunk_size của instance")
+    ap.add_argument("--raw", action="store_true", help="chỉ bỏ ghim {#id}, không dọn Mermaid, :::note Source, link, ảnh, in nghiêng")
     a = ap.parse_args()
     BUDGET = a.budget
-    main(a.batch, a.tree)
+    main(a.batch, a.tree, a.raw)

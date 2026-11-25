@@ -679,7 +679,10 @@ def export(cfg: Config, out: Path, batch: str, today: str) -> list[dict]:
         elif not version and src_version:
             version = src_version
             note += f"; version từ {src_origin}"
-        title = next((l[2:].strip() for l in d["content"].splitlines() if l.startswith("# ")), Path(path).stem)
+        # The frontmatter `title:` first: a docs-site page (Docusaurus) often has no `# ` line, and the file stem made
+        # a poor title (reported from Spark, 2026-11-16). Then the first `# ` line, then the file stem.
+        title = str(fm.get("title") or "").strip() or next(
+            (l[2:].strip() for l in d["content"].splitlines() if l.startswith("# ")), Path(path).stem)
         title = re.sub(r"[ \t]*\{#[^}\s]+\}$", "", title)   # a docs-site anchor pin, `# Title {#id}`
         rows.append({
             "file_goc": f"ai-search/sources/{batch}/files/{path}", "key": key, "tieu_de": title,

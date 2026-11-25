@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.6.2 · 2026-11-25
+
+Lessons from Spark's four batches (2026-11-16 to 11-24), and the admin's review gate.
+
+- `prepare.py` cleans the upload copy of a Markdown page (`common.clean_source`; `sources/` is not changed): a
+  `<details>` holding a Mermaid source, a `:::note` that only says "Source: …", image markup (now
+  `(Image: <alt>)`), the targets of links to other pages or anchors (the text stays; http(s) links stay) and
+  `*italics*`, besides the heading pins of 0.6.0. Code fences and spans are untouched; `--raw` keeps all but
+  the pins. Spark did this by hand from 2026-11-18. On a copy of Spark's 2026-11-24 batch the parts are about 18%
+  smaller (507 → 418 files). Re-preparing a batch changes its parts: a `--prune` run removes the old keys.
+- `prepare.py` checks that no line of the cleaned document is missing from its parts, and exits 1 with the lines
+  when one is (it used to be a manual step).
+- `prepare.py` cuts a long list with no blank lines between its lines: 16 parts over 900 tokens on that batch
+  (card intros, change histories) became 0.
+- `prepare.py` skips a row whose `tom_tat` is Vietnamese and lists a Vietnamese `tieu_de` or `loai`. A name in
+  an English sentence ("Thiện decided") passes.
+- New `summaries.py`: `--from <previous batch>` reuses a summary when the cleaned sources are ≥ 90% alike, lists
+  reused summaries with a word or id the new source lost (renamed?), and writes what is left to
+  `tom_tat-todo.json`; `--check` checks every summary (present, English, no id or number its source lacks).
+  On that batch it reused 85 of 118. Spark had corrected five summaries by hand: three were reused and flagged
+  with the ids Spark removed (I-030, I-027, O-077), the other two were not reused (left to write).
+- `knowledge.py export` takes `tieu_de` from the frontmatter `title:` first, then the first `# ` line, then the
+  file stem (a Docusaurus page often has no `# ` line).
+- `/astra-knowledge-ingest`: a Claude review gate before the admin's approval (a fresh read-only subagent
+  checks summaries, keys, metadata, the never-upload list); for now it replaces the Codex review (admin confirmed 2026-11-25). The
+  reranking lesson now says the admin turned reranking on on 2026-11-18 and what the Worker does about it.
+- `/astra-knowledge-project update` splits a large scope into several keeper runs, one after another, by source
+  folder; only the last part bumps `kb_version` and writes the CHANGELOG entry (Spark's 118-document run hit a
+  ten-minute tool limit).
+
 ## 0.6.1 · 2026-11-20
 
 - Worker `search_knowledge` sends `reranking.match_threshold: 0` on every search, next to its own retrieval

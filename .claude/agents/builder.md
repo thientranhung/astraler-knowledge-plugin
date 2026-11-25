@@ -152,4 +152,9 @@ là cái gật của anh.
   0,06–0,18, `score_threshold` 0,4 của instance cắt hết. Inception đã hạ `score_threshold` instance về 0 (2026-11-19,
   anh giao); anh tự ghi vào `brief.yaml`. Anh cho ra 0.6.1 và deploy Worker (gồm cả hướng dẫn tiếng Anh của 0.6.0).
 
+- 0.6.2 (2026-11-25, bài học 4 lô Spark; anh: "tự tính, khỏi đo lại"): `prepare.py` dọn bản nạp (Mermaid trong
+  `<details>`, `:::note Source`, ảnh, đích link nội bộ, in nghiêng), tự kiểm mất chữ, cắt list dài theo dòng, bỏ qua
+  `tom_tat` tiếng Việt; `summaries.py` (dùng lại `tom_tat` ≥ 90%, `--check`); export lấy `title:` frontmatter; keeper
+  chia lượt; skill ingest có Claude review gate (anh: bỏ Codex gate, tạm thời, 2026-11-25). Chưa commit, chưa cài thử.
+  Chờ anh: ghi `title:` vào `CONTRACT.md`; thêm `summaries.py` vào bố cục `CLAUDE.md`.
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

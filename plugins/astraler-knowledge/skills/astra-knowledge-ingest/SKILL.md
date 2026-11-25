@@ -20,7 +20,7 @@ deleted or reconfigured without the admin's yes.**
 
 | Thing | Where |
 |---|---|
-| Scripts (this plugin) | `../../ingest/scripts/` from this skill's base directory: `prepare.py`, `upload.py`, `eval.py`, `eval41.py`, `common.py` |
+| Scripts (this plugin) | `../../ingest/scripts/` from this skill's base directory: `prepare.py`, `summaries.py`, `upload.py`, `eval.py`, `eval41.py`, `common.py` |
 | Data (the admin's data folder, never the plugin folder) | The folder that holds `brief.yaml` (today `ai-search/` in the `astraler-pm-knowledge-base` repo, which pulls the PM documents; earlier `knowledge/ai-search/` in `astra-mobile-method`): `brief.yaml` (target, 5 metadata fields), `slugs.yaml` (the folder codes used under `prj/<slug>/`), `rules.md`, `manifest.template.csv`, `sources/<batch>/` (originals, not committed), `batches/<batch>/`, `kb-mobile/` (generated key tree), `eval/questions.yaml` |
 | Search, for clients | MCP server `astraler-knowledge`, `https://knowledge.astraler.com/mcp` (Worker `astra-knowledge`; its code is in this plugin's repo, `workers/knowledge-gateway/`): `search_knowledge` (with `scope`), `get_section`, `get_document`, `list_documents` |
 
@@ -54,16 +54,46 @@ never printed or pasted into chat.
    - **Contradictions or missing references inside a document** go to `batches/<batch>/mo-ho.md`. Never fix the
      content. `hoi_lai` is only for things that block the upload.
    - Reading many documents to write summaries: spread them over a few subagents, read-only, each returning JSON.
+   - **A batch that repeats an earlier one** (a project's next push): first
+     `uv run --with pyyaml python3 <scripts>/summaries.py <batch> --from <previous batch>`. A row with no `tom_tat`
+     takes the previous one when the two cleaned sources are at least 90% alike (Spark reused most summaries this
+     way, 2026-11-18 and 11-24); `ghi_chu` says so. It lists reused summaries that name a word or id the new
+     source lost (renamed? fix the summary), and writes what is left to `batches/<batch>/tom_tat-todo.json`.
+   - **Before preparing:** `summaries.py <batch> --check`: every summary present, English, and no id or number
+     its source lacks. It changes nothing; exit 1 lists what to fix.
 3. **Split with the script, never by hand:**
    `uv run --with tiktoken --with openpyxl python3 <scripts>/prepare.py <batch>`.
-   It writes `kb-mobile/<key>` and `batches/<batch>/parts.csv`. It drops a docs-site anchor pin at the end of a
-   heading (`## Market Power {#mp}` → `## Market Power`, also in the title) in these copies only; the source keeps
-   it. Then check that no text was lost: join the parts without their header blocks, compare with the original
-   line by line, and expect no differences other than those pins. Removing pins renames a part whose first heading
+   It writes `kb-mobile/<key>` and `batches/<batch>/parts.csv`. It skips (and lists) a row with `loai_bo` or
+   `hoi_lai`, no version, no `tom_tat`, or a Vietnamese `tom_tat`; a Vietnamese `tieu_de` or `loai` is listed
+   to check.
+   - **The upload copy is cleaned** (`common.clean_source`; the source in `sources/` is not changed): heading
+     pins `{#id}` go (`## Market Power {#mp}` → `## Market Power`, also in the title); a `<details>` holding a
+     Mermaid source goes (the rendered picture stays as its alt text); a `:::note` whose title or first line is
+     "Source…" goes; an image becomes `(Image: <alt>)`; a link to another page or an anchor keeps its text only
+     (http(s) links stay); `*italics*` lose their stars. Code fences and code spans are left alone. Spark cleaned
+     its pages this way by hand from 2026-11-18: about 20% smaller, cleaner results. `--raw` keeps everything
+     but the pins.
+   - **It checks that no text was lost:** the parts, joined without their header blocks, must hold every line of
+     the cleaned document. A line missing is printed under `MẤT CHỮ` and the script exits 1: do not upload, tell
+     the plugin's Builder.
+   - A long list with no blank lines is cut between its lines, so no part goes over the budget.
+   - Removing pins renames a part whose first heading
    carried one (`…/03-market-power-mp.md` → `…/03-market-power.md`): re-preparing an uploaded batch leaves the
    old keys on AI Search until the admin approves `upload.py --prune`. Text before a document's first heading
    becomes a part labelled `Introduction` (`…/01-intro.md`; before 2026-11-19 `Mở đầu`, `…/01-mo-dau.md`).
-4. **Stop for the admin's approval** of the manifest and the diff.
+4. **Review gate (Claude), then the admin's approval.** Start a fresh Claude subagent, read-only, on the batch:
+   the manifest, `parts.csv`, a sample of the parts in `kb-mobile/` and their sources. It reports, it does not
+   edit:
+   - every `tom_tat` says only what its document says, in English, with no number or decision it lacks;
+   - keys follow the layout (`co/…`, `prj/<slug>/kn/…`, `prj/<slug>/src/…`, the tree in `slugs.yaml`), and a
+     `--prune` prefix, if one is planned, holds nothing outside this batch;
+   - `version`, `is_latest`, `status`, `doc_date` match the source, and an archived version is `false` and
+     `superseded`;
+   - nothing from the never-upload list: tokens, keys, passwords, personal data, rows marked `loai_bo`, documents
+     meant for only some people;
+   - contradictions are in `mo-ho.md`, not fixed in the text.
+   Fix what it finds and run it again until it is clean. For now this gate replaces the Codex review (the admin
+   confirmed, 2026-11-25). Then **stop for the admin's approval** of the manifest, the diff and the review.
 5. **Upload:** `CF_TOKEN=… uv run --with requests --with pyyaml python3 <scripts>/upload.py <batch> --no-wait`.
    - Add `--prune <prefix>` (for example `co/pm/` or `prj/lumo/`) only when the batch replaces everything under
      that prefix, and only with the admin's yes. Prune lists the whole instance first: a failed or rate-limited
@@ -105,7 +135,10 @@ plugin's repo, `docs/history/mot-kho-kien-thuc.md`.
    against 68% right document at position 1. The model is fixed when an instance is created; a comparison needs a
    second instance.
 8. **Reranking** (`bge-reranker-base`, the only supported model, which reads 512 tokens) made results worse and
-   slower. Keep it off.
+   slower on 2026-11-13. The admin turned it on on 2026-11-18 (`brief.yaml`); not measured since. With it on, the
+   reranker scored short "What is X?" questions 0.06–0.18, so any reranking threshold cut them: the Worker sends
+   `reranking.match_threshold: 0` (0.6.1) and the instance `score_threshold` is 0 (2026-11-19). Measure before
+   changing either.
 9. **Boost** cannot prefer `status = final`: text and boolean fields only boost on `exists`. Do not hand-tune
    scores for one query.
 

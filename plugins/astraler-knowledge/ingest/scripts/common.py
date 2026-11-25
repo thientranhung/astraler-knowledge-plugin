@@ -93,3 +93,152 @@ def list_all_pages(fetch, per_page: int = 50, tries: int = 5, sleep=None) -> lis
         raise ListingError(f"listed {len(out)} items, the API reports {total}; the items changed during listing, "
                            "or a page was short. Run again when uploads and deletes have finished")
     return out
+
+
+# ------------------------------------------------------------------ cleaning the upload copy (0.6.2)
+# Docs-site pages carry markup that is noise in a search chunk. Measured by Spark on four batches (2026-11-16 to
+# 11-24): pages shrink about 20% and results read cleaner. Used on the upload copy only (prepare.py), never on the
+# source in sources/.
+
+MERMAID_START = re.compile(r"^\s*(flowchart|graph|sequenceDiagram|stateDiagram(-v2)?|classDiagram|erDiagram|gantt|"
+                           r"journey|pie|mindmap|timeline|gitGraph|quadrantChart|C4\w*)\b")
+IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]*)(?:\s+\"[^\"]*\")?\)")
+ITALIC = re.compile(r"(?<![*\w])\*(?![*\s])([^*\n]+?)(?<![*\s])\*(?![*\w])")
+CODE_SPAN = re.compile(r"(`+)(.+?)\1")
+
+
+def _inline(line: str) -> str:
+    """Images, internal links and *italics* in one line, leaving `code spans` alone."""
+    out, pos = [], 0
+    for m in CODE_SPAN.finditer(line):
+        out.append(_inline_text(line[pos:m.start()]))
+        out.append(m.group(0))
+        pos = m.end()
+    out.append(_inline_text(line[pos:]))
+    return "".join(out)
+
+
+def _inline_text(s: str) -> str:
+    s = IMAGE.sub(lambda m: f"(Image: {m.group(1).strip()})" if m.group(1).strip() else "", s)
+    # A link to another page or an anchor keeps its text only; an http(s) link keeps its address, which can be
+    # the answer ("where is the wireframe").
+    s = LINK.sub(lambda m: m.group(0) if re.match(r"(?i)https?://", m.group(2)) else m.group(1), s)
+    return ITALIC.sub(r"\1", s)
+
+
+def _drop_block(lines: list[str]) -> bool:
+    """A `<details>` that only holds a Mermaid source, or a `:::note` that only says where the page came from."""
+    head = lines[0].strip()
+    body = [l.strip() for l in lines[1:-1] if l.strip()]
+    if head.startswith("<details"):
+        summary = next((l for l in [head] + body if "<summary" in l), "")
+        if "mermaid" in summary.lower():           # Spark's pages: <summary>Mermaid source</summary>
+            return True
+        # Or the block's first fence opens on a diagram keyword (```mermaid, or ```text + "flowchart TB").
+        for i, l in enumerate(body):
+            if l.startswith(("```", "~~~")):
+                nxt = body[i + 1] if i + 1 < len(body) else ""
+                return "mermaid" in l.lower() or bool(MERMAID_START.match(nxt))
+        return False
+    title = head[len(":::note"):].strip().strip("[]")
+    return title.lower().startswith("source") or bool(body and body[0].lower().startswith("source:"))
+
+
+def clean_source(text: str, stats: dict | None = None) -> str:
+    """The upload copy of a Markdown page, without docs-site noise.
+
+    - `<details>` blocks that hold a Mermaid source are dropped (the rendered picture says it once);
+    - `:::note` blocks whose title or first line is "Source…" are dropped (where the page came from, not content);
+    - images become `(Image: <alt>)`, or nothing without alt text;
+    - a link to another page or an anchor keeps only its text; http(s) links stay;
+    - `*italics*` lose their stars (`**bold**` stays);
+    - heading pins `{#id}` are dropped (strip_heading_pins).
+    Code fences and code spans are not touched. Three or more blank lines become one.
+    `stats`, when given, counts what was dropped (`details`, `source_note`), so prepare.py can show it.
+    """
+    lines = strip_heading_pins(text).split("\n")
+    out, i, fence = [], 0, False
+    while i < len(lines):
+        line = lines[i]
+        s = line.strip()
+        if s.startswith(("```", "~~~")):
+            fence = not fence
+            out.append(line); i += 1; continue
+        if fence:
+            out.append(line); i += 1; continue
+        end = None
+        if s.startswith("<details"):
+            end = next((j for j in range(i, len(lines)) if "</details>" in lines[j]), None)
+        elif s.startswith(":::note"):
+            end = next((j for j in range(i + 1, len(lines)) if lines[j].strip() == ":::"), None)
+        if end is not None and _drop_block(lines[i:end + 1]):
+            if stats is not None:
+                k = "details" if s.startswith("<details") else "source_note"
+                stats[k] = stats.get(k, 0) + 1
+            i = end + 1; continue
+        out.append(_inline(line)); i += 1
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out))
+
+
+# Letters only Vietnamese uses (ă â đ ê ô ơ ư and the tone-marked vowels of Latin Extended Additional).
+# French or German accents (é, ü) are not counted, so a name like "Café" passes.
+VIETNAMESE = re.compile(r"[ăâđêôơưĂÂĐÊÔƠƯ\u1EA0-\u1EF9]")
+
+
+def looks_vietnamese(text: str) -> bool:
+    """True when a text reads as Vietnamese. Astraler knowledge is English only (2026-11-19).
+
+    At least two words with Vietnamese letters, and they are 15% of the words or more: an English summary that
+    names a person ("Thiện decided") passes, a Vietnamese sentence or title does not."""
+    words = (text or "").split()
+    vi = [w for w in words if VIETNAMESE.search(w)]
+    return len(vi) >= 2 and len(vi) >= 0.15 * len(words)
+
+
+def lost_lines(expected: str, got: str) -> list[str]:
+    """Non-empty lines of `expected` that appear nowhere in `got` (after stripping), in order.
+    prepare.py compares the cleaned source with its parts joined: a split must not drop text."""
+    have = {l.strip() for l in got.split("\n")}
+    return [l.strip() for l in expected.split("\n") if l.strip() and l.strip() not in have]
+
+
+def similarity(a: str, b: str) -> float:
+    """How alike two texts are, 0 to 1, line by line (difflib on lines: fast on long pages)."""
+    import difflib
+    return difflib.SequenceMatcher(None, a.split("\n"), b.split("\n"), autojunk=False).ratio()
+
+
+ID_OR_NUMBER = re.compile(r"(?<![\w-])(?:[A-Z]{1,6}-[A-Z]?\d+|\d+(?:[.,]\d+)*%?)(?![\w])")
+WORD = re.compile(r"[A-Za-z][\w'-]*")
+
+
+def _has(term: str, text: str) -> bool:
+    return bool(re.search(rf"(?<![\w-]){re.escape(term)}(?![\w])", text))
+
+
+def _has_number(n: str, text: str) -> bool:
+    # A bare number in a summary may stand for an id the source writes in full ("REQ-208, 209 and 249").
+    return bool(re.search(rf"(?<![\d.,]){re.escape(n)}(?![\d]|[.,]\d)", text))
+
+
+def summary_terms_missing(summary: str, source: str) -> list[str]:
+    """Ids (REQ-87, D-020) and numbers in a summary that its source does not contain.
+    A summary may hold no number its document lacks (the ingest rule; Spark checked this by hand)."""
+    out = []
+    for t in ID_OR_NUMBER.findall(summary or ""):
+        t = t.rstrip(".,")
+        found = _has_number(t.rstrip("%"), source) if t[0].isdigit() else _has(t, source)
+        if t and not found and t not in out:
+            out.append(t)
+    return out
+
+
+def renamed_terms(summary: str, old_source: str, new_source: str) -> list[str]:
+    """Words and ids of a reused summary that the old source had and the new one lost: likely renamed or removed
+    (Spark scanned reused summaries for renamed terms by hand, 2026-11-18)."""
+    out = []
+    for t in WORD.findall(summary or "") + ID_OR_NUMBER.findall(summary or ""):
+        if t not in out and _has(t, old_source) and not _has(t, new_source):
+            out.append(t)
+    return out

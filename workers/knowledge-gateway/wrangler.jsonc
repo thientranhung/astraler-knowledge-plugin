@@ -12,7 +12,10 @@
   "vars": {
     "BASE_URL": "https://knowledge.astraler.com",
     "INSTANCE": "kb-mobile",
-    "INSTANCES": "kb-mobile"
+    // eval's hidden _instance may name these
+    "INSTANCES": "kb-mobile,kb-inside",
+    // key prefix → instance; other keys are in INSTANCE. kb-inside: internal Jira and Confluence how-to, every key under co/inside/ (2026-11-25)
+    "ROUTES": "co/inside/=kb-inside"
   },
   "ai_search_namespaces": [{ "binding": "AI_SEARCH", "namespace": "astraler" }],
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "d713ca4954c0400a9dc85a00a9b197f2" }],

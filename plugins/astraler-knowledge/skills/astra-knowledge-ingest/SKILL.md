@@ -24,6 +24,15 @@ deleted or reconfigured without the admin's yes.**
 | Data (the admin's data folder, never the plugin folder) | The folder that holds `brief.yaml` (today `ai-search/` in the `astraler-pm-knowledge-base` repo, which pulls the PM documents; earlier `knowledge/ai-search/` in `astra-mobile-method`): `brief.yaml` (target, 5 metadata fields), `slugs.yaml` (the folder codes used under `prj/<slug>/`), `rules.md`, `manifest.template.csv`, `sources/<batch>/` (originals, not committed), `batches/<batch>/`, `kb-mobile/` (generated key tree), `eval/questions.yaml` |
 | Search, for clients | MCP server `astraler-knowledge`, `https://knowledge.astraler.com/mcp` (Worker `astra-knowledge`; its code is in this plugin's repo, `workers/knowledge-gateway/`): `search_knowledge` (with `scope`), `get_section`, `get_document`, `list_documents` |
 
+**One data folder per instance** (2026-11-25): `ai-search/` holds `kb-mobile`, `ai-inside/` holds `kb-inside`
+(Astraler's internal Jira and Confluence how-to, every key under `co/inside/…`, e.g. `co/inside/jira/…`). Point
+`ASTRALER_KNOWLEDGE_ROOT` at the one the batch belongs to. `prepare.py` writes its key tree into the folder named
+by `instance:` in that `brief.yaml` and `upload.py` uploads to that instance, so neither needs `--tree`. The
+Worker sends a key to its instance by prefix (`ROUTES` in `workers/knowledge-gateway/wrangler.jsonc`,
+`co/inside/=kb-inside`); a key outside every prefix is still found by `get_section`, but keep a new instance's
+keys under one prefix so scoped searches reach it. `file_goc` is read from the data folder's parent
+(`ai-inside/sources/…`) or from the data folder itself (`sources/…`).
+
 Resolve the scripts folder once (`<scripts>` below) and reuse it. `common.py` finds the data folder: the first of
 `ASTRALER_KNOWLEDGE_ROOT`, the older `ASTRA_KNOWLEDGE_ROOT`, the current folder, `./knowledge/ai-search`,
 `./ai-search` that holds `brief.yaml`. It stops with a clear message when none does; nothing is ever written into
@@ -102,7 +111,9 @@ never printed or pasted into chat.
      stale and how many were deleted.
    - Indexing drains slowly, roughly 10 files a minute. Wait until every item is `completed` before running an eval.
 6. **Eval:** `uv run --with requests --with pyyaml python3 <scripts>/eval.py` for the batch's real questions
-   (10–30 in `eval/questions.yaml`, each with its expected source). `eval41.py` replays the 41 questions of the first
+   (10–30 in `eval/questions.yaml`, each with its expected source). `--instance kb-inside` searches one instance
+   only; without it the questions go through the Worker's routing (`bo_loc.folder_prefix: inside`). A batch in a
+   second instance also changes unscoped and `company` searches of the first: run `eval41.py` after it too. `eval41.py` replays the 41 questions of the first
    batch (it reads `eval/queries.json` next to the data folder and the manifest of batch `upstream-76c074e`, so it
    only runs on the admin's current data). Report the position of the right source, not just hit or miss.
 

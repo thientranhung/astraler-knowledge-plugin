@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.7.0 · 2026-11-25
+
+One Worker, two AI Search instances: `kb-inside` holds Astraler's internal Jira and Confluence how-to (keys `co/inside/…`) (admin's
+decision, 2026-11-25), next to `kb-mobile`. Still one MCP endpoint and the same four tools.
+
+- Worker `astra-knowledge` (`workers/knowledge-gateway`): a new var `ROUTES` (`co/inside/=kb-inside`: every Inside key
+  sits under `co/inside/`, agreed with the Inside session) sends a key prefix to an instance; other keys stay in `INSTANCE` (`kb-mobile`). `scope: "inside"` searches
+  `kb-inside` only; a folder under `co/inside/` searches it too; a project or another folder searches
+  `kb-mobile`; `company` and no scope search both and merge by score (two billed queries; the merge is not
+  measured yet, and it holds only if `kb-inside` has the same model, chunking and reranking as `kb-mobile`).
+  `get_section`, `get_document` and a `file_path` search use the instance that holds the key: the routed one
+  first, then the others, so a prefix missing from `ROUTES` is still found. `list_documents` lists both. An
+  instance that fails drops out of a merged search, and the result says which one was not searched. Tool, scope and server
+  descriptions name the internal how-to, so clients ask the knowledge base about Jira and Confluence.
+- Worker fix: the eval override (`_instance`) and the item cache were module variables shared by every request
+  of an isolate, and requests interleave at each await: one call could read another's instance. Both are per
+  request (the cache per instance) now. The MCP tools moved to `src/mcp.ts` so they are tested on a fake
+  namespace (`test/instances.test.ts`). `INSTANCES` lists `kb-mobile,kb-inside`. Server version 0.3.0.
+  Reaches users once the admin creates `kb-inside` and deploys the Worker.
+- `/astra-knowledge-search`: the `inside` scope and when to use it.
+- `prepare.py` writes its key tree into the folder of the `instance:` in `brief.yaml` (was always `kb-mobile`
+  unless `--tree`), so a data folder per instance (`ai-inside/`) needs no flag; `file_goc` may also be relative
+  to the data folder (`sources/…`).
+- `prepare.py`: a document that keeps `#` headings after its title (chapters, "# 5. Steps for a new project") is
+  cut and labelled by them first; before, two chapters' steps ran together under one label.
+- `clean_source` (0.6.2) broke a link whose address is in angle brackets or holds parentheses
+  (`[text](<https://…(Product-functional-groups)>)` became `text>)`); links are now parsed, not matched by a
+  regex. Both found by the review gate on the first `kb-inside` batch. Italics: a star now opens only after a
+  space, a line start or an opening bracket and before a letter or digit, so `prd-*.md … bet-*.md` keeps its
+  stars. Anything prepared with 0.6.2 is prepared again before upload. On a copy of `upstream-76c074e` the
+  cleaned and raw trees have the same 173 parts and keys; only italics and link targets differ.
+- `eval.py --instance <name>` searches one instance only.
+
 ## 0.6.2 · 2026-11-25
 
 Lessons from Spark's four batches (2026-11-16 to 11-24), and the admin's review gate.

@@ -37,6 +37,13 @@ def knowledge_root() -> Path:
              "to it, or run from it or from the repo that has knowledge/ai-search/. Looked in:\n  " + "\n  ".join(tried))
 
 
+def brief_instance(root: Path, default: str = "kb-mobile") -> str:
+    """The `instance:` line of brief.yaml (read without PyYAML, which prepare.py does not load): the key tree
+    folder and the upload target. A data folder per instance (ai-search → kb-mobile, ai-inside → kb-inside, 2026-11-25)."""
+    m = re.search(r"(?m)^instance:\s*([A-Za-z0-9_-]+)", (root / "brief.yaml").read_text(encoding="utf-8"))
+    return m.group(1) if m else default
+
+
 PIN = re.compile(r"^(#{1,6} .*?)[ \t]*\{#[^}\s]+\}[ \t]*$")
 
 
@@ -102,9 +109,9 @@ def list_all_pages(fetch, per_page: int = 50, tries: int = 5, sleep=None) -> lis
 
 MERMAID_START = re.compile(r"^\s*(flowchart|graph|sequenceDiagram|stateDiagram(-v2)?|classDiagram|erDiagram|gantt|"
                            r"journey|pie|mindmap|timeline|gitGraph|quadrantChart|C4\w*)\b")
-IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
-LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]*)(?:\s+\"[^\"]*\")?\)")
-ITALIC = re.compile(r"(?<![*\w])\*(?![*\s])([^*\n]+?)(?<![*\s])\*(?![*\w])")
+# *italic*: the opening star follows a space, the line start or an opening bracket or quote, and opens on a letter
+# or digit, so a glob such as `prd-*.md … bet-*.md` or a footnote star keeps its stars.
+ITALIC = re.compile(r"(?<![^\s(\[{\"'])\*(?=[A-Za-z0-9])([^*\n]+?)(?<![*\s])\*(?![*\w])")
 CODE_SPAN = re.compile(r"(`+)(.+?)\1")
 
 
@@ -119,12 +126,57 @@ def _inline(line: str) -> str:
     return "".join(out)
 
 
+def _destination(s: str, i: int) -> int | None:
+    """End (index after the closing `)`) of a link destination that opens at s[i] == "(", or None.
+    Handles `(<url with (parens) and spaces>)`, balanced parentheses in a bare url, and an optional "title"."""
+    j = i + 1
+    if j < len(s) and s[j] == "<":
+        k = s.find(">", j)
+        if k < 0:
+            return None
+        j = k + 1
+    else:
+        depth = 0
+        while j < len(s) and not s[j].isspace():
+            if s[j] == "(":
+                depth += 1
+            elif s[j] == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+            j += 1
+    m = re.compile(r"\s*(?:\"[^\"]*\"|'[^']*')?\s*\)").match(s, j)
+    return m.end() if m else None
+
+
+def _links(s: str) -> str:
+    """Images and links of one stretch of text, with a real parser for the destination (a regex broke
+    `[text](<https://…(Product-functional-groups)>)`, reported from kb-inside, 2026-11-25)."""
+    out, i = [], 0
+    while i < len(s):
+        image = s.startswith("![", i)
+        if not (image or (s[i] == "[" and (i == 0 or s[i - 1] != "!"))):
+            out.append(s[i]); i += 1; continue
+        t0 = i + (2 if image else 1)
+        close = s.find("]", t0)
+        if close < 0 or close + 1 >= len(s) or s[close + 1] != "(":
+            out.append(s[i]); i += 1; continue
+        end = _destination(s, close + 1)
+        if end is None:
+            out.append(s[i]); i += 1; continue
+        text, dest = s[t0:close], s[close + 2:end - 1].strip().lstrip("<")
+        if image:
+            out.append(f"(Image: {text.strip()})" if text.strip() else "")
+        elif re.match(r"(?i)https?://", dest):
+            out.append(s[i:end])         # an http(s) link keeps its address: it can be the answer
+        else:
+            out.append(text)             # another page or an anchor: the text only
+        i = end
+    return "".join(out)
+
+
 def _inline_text(s: str) -> str:
-    s = IMAGE.sub(lambda m: f"(Image: {m.group(1).strip()})" if m.group(1).strip() else "", s)
-    # A link to another page or an anchor keeps its text only; an http(s) link keeps its address, which can be
-    # the answer ("where is the wireframe").
-    s = LINK.sub(lambda m: m.group(0) if re.match(r"(?i)https?://", m.group(2)) else m.group(1), s)
-    return ITALIC.sub(r"\1", s)
+    return ITALIC.sub(r"\1", _links(s))
 
 
 def _drop_block(lines: list[str]) -> bool:

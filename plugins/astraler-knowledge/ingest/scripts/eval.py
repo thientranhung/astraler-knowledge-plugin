@@ -1,6 +1,9 @@
 """Chạy eval/questions.yaml qua MCP của Worker astra-knowledge (search_knowledge), báo vị trí của nguồn đúng.
 
-    uv run --with requests --with pyyaml python3 <plugin>/ingest/scripts/eval.py [--url URL] [--k 8]
+    uv run --with requests --with pyyaml python3 <plugin>/ingest/scripts/eval.py [--url URL] [--k 8] [--instance kb-inside]
+
+Không có --instance: câu hỏi đi qua cách Worker chọn instance theo scope (bo_loc.folder_prefix, ví dụ `inside`).
+Có --instance: mọi câu chỉ tìm trong instance đó (tham số ẩn _instance; Worker chỉ nhận tên trong INSTANCES).
 
 Khoá team lấy từ biến ASTRALER_KNOWLEDGE_KEY (tên cũ ASTRA_KNOWLEDGE_KEY vẫn đọc), không có thì từ Keychain
 (`astra-knowledge-api-key`); không in ra. Tốn quota tìm kiếm: chỉ chạy khi người giữ kho đồng ý.
@@ -33,12 +36,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="https://knowledge.astraler.com/mcp")
     ap.add_argument("--k", type=int, default=8)
+    ap.add_argument("--instance", help="chỉ tìm trong instance này (kb-mobile, kb-inside…)")
     a = ap.parse_args()
     h = {"Authorization": f"Bearer {key()}", "Content-Type": "application/json"}
     qs = yaml.safe_load(open(ROOT / "eval" / "questions.yaml", encoding="utf-8"))
     hit1 = dhit1 = 0
     for i, q in enumerate(qs, 1):
-        args = {"q": q["hoi"], "k": a.k}
+        args = {"q": q["hoi"], "k": a.k, **({"_instance": a.instance} if a.instance else {})}
         if q.get("bo_loc", {}).get("folder_prefix"):
             args["scope"] = q["bo_loc"]["folder_prefix"]
         r = requests.post(a.url, headers=h, json={"jsonrpc": "2.0", "id": i, "method": "tools/call",

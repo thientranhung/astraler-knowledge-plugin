@@ -157,4 +157,10 @@ là cái gật của anh.
   `tom_tat` tiếng Việt; `summaries.py` (dùng lại `tom_tat` ≥ 90%, `--check`); export lấy `title:` frontmatter; keeper
   chia lượt; skill ingest có Claude review gate (anh: bỏ Codex gate, tạm thời, 2026-11-25). Chưa commit, chưa cài thử.
   Chờ anh: ghi `title:` vào `CONTRACT.md`; thêm `summaries.py` vào bố cục `CLAUDE.md`.
+- 0.7.0 (2026-11-25, anh gật hướng "một Worker, chọn instance theo scope"): Worker phục vụ `kb-mobile` và `kb-inside`
+  (Jira/Confluence nội bộ, data folder `ai-inside/`), `ROUTES` theo tiền tố key, `scope: inside`; sửa lỗi biến dùng
+  chung giữa request; tool tách ra `src/mcp.ts`. Sửa lỗi 0.6.2: link có ngoặc, H1 làm chương, in nghiêng làm mất sao
+  của glob. Chưa commit. Chờ anh: tạo `kb-inside` cùng model/chunk/reranking với `kb-mobile`, deploy, eval Inside và
+  eval41; có gom key Inside về một tiền tố (`co/inside/…`) không.
+
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

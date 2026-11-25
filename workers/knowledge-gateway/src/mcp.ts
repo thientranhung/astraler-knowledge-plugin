@@ -1,0 +1,241 @@
+// The MCP tools of the knowledge gateway, without the OAuth layer (index.ts), so tests can run them on a fake
+// AI Search namespace.
+import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
+import {
+  allInstances, clampK, searchOptions, diversify, docOf, instanceOfKey, instanceScope, mergeChunks, parseHeader, parseRoutes, partsOf,
+  scopePrefix, snippet, targets, type Chunk, type Route, type SearchArgs, type Target,
+} from './logic';
+
+// The AI Search binding types are only in workers-types/experimental; these are the parts this Worker uses.
+interface ItemInfo { id: string; key: string; status?: string; metadata?: Record<string, unknown> }
+interface AiSearchInstance {
+  search(o: { messages: { role: string; content: string }[]; ai_search_options?: unknown }): Promise<{ chunks: Chunk[]; search_query?: string }>;
+  items: {
+    list(o?: { page?: number; per_page?: number; search?: string; status?: string }): Promise<{ result: ItemInfo[]; result_info?: { total_count?: number } }>;
+    get(id: string): { download(): Promise<{ body: ReadableStream; contentType?: string }> };
+  };
+}
+interface AiSearchNamespace { get(name: string): AiSearchInstance }
+
+export interface Env {
+  AI_SEARCH: AiSearchNamespace;
+  OAUTH_KV: KVNamespace;
+  OAUTH_PROVIDER: OAuthHelpers;
+  API_KEY: string;
+  BASE_URL: string;
+  INSTANCE: string;
+  INSTANCES?: string; // comma list allowed for the hidden `_instance` argument (eval only)
+  ROUTES?: string;    // key prefix → instance, e.g. "co/inside/=kb-inside"
+}
+
+// Everything a call needs about instances, built per request. (Before 2026-11-25 the eval override lived in a
+// module variable; requests interleave at every await in one isolate, so one call could read another's instance.)
+interface Ctx { env: Env; def: string; routes: Route[]; only?: string }
+
+function ctxOf(env: Env, a: Record<string, unknown> = {}): Ctx {
+  const allowed = (env.INSTANCES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const only = a._instance && allowed.includes(String(a._instance)) ? String(a._instance) : undefined;
+  return { env, def: env.INSTANCE || 'kb-mobile', routes: parseRoutes(env.ROUTES), only };
+}
+
+const inst = (c: Ctx, name: string) => c.env.AI_SEARCH.get(name);
+/** The instance that holds a key (or a document's parts): the routed one first, then the others, so a key whose
+ * prefix ROUTES does not list is still found. An eval's `_instance` pins every call to one instance. */
+async function where(c: Ctx, key: string): Promise<string> {
+  if (c.only) return c.only;
+  const first = instanceOfKey(key, c.routes, c.def);
+  const doc = docOf(key);
+  const folder = doc.replace(/\.md$/, '') + '/';
+  for (const name of [first, ...allInstances(c.routes, c.def).filter((n) => n !== first)]) {
+    const items = await allItems(c, name).catch(() => [] as ItemInfo[]);
+    if (items.some((it) => it.key === key || it.key === doc || it.key.startsWith(folder))) return name;
+  }
+  return first;
+}
+async function plan(c: Ctx, a: { scope?: string; file_path?: string }): Promise<Target[]> {
+  if (!c.only && a.file_path) return [{ instance: await where(c, a.file_path), prefix: null }];
+  if (!c.only) return targets(a, c.routes, c.def);
+  return [{ instance: c.only, prefix: instanceScope(a.scope, c.routes) ? null : scopePrefix(a.scope) ?? null }];
+}
+
+export async function safeEqual(a: string, b: string): Promise<boolean> {
+  const [x, y] = await Promise.all([a, b].map((s) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
+  const u = new Uint8Array(x), v = new Uint8Array(y);
+  let d = 0;
+  for (let i = 0; i < u.length; i++) d |= u[i] ^ v[i];
+  return d === 0 && a.length === b.length;
+}
+
+// ---------- items: listed once a minute per isolate, per instance ----------
+const cache = new Map<string, { at: number; items: ItemInfo[] }>();
+async function allItems(c: Ctx, name: string): Promise<ItemInfo[]> {
+  const hit = cache.get(name);
+  if (hit && Date.now() - hit.at < 60_000) return hit.items;
+  const items: ItemInfo[] = [];
+  for (let page = 1; page <= 200; page++) {
+    const r = await inst(c, name).items.list({ page, per_page: 50 });
+    items.push(...r.result);
+    if (r.result.length < 50) break;
+  }
+  cache.set(name, { at: Date.now(), items });
+  return items;
+}
+
+async function readItem(c: Ctx, name: string, it: ItemInfo): Promise<string> {
+  const f = await inst(c, name).items.get(it.id).download();
+  return new Response(f.body).text();
+}
+
+// ---------- tools ----------
+async function searchKnowledge(c: Ctx, a: SearchArgs) {
+  const q = String(a.q ?? '').trim();
+  const k = clampK(a.k);
+  const t = Date.now();
+  // One search per instance the scope reaches (two for 'company' or no scope: each is a billed query).
+  // An instance that fails (not created yet, an outage) drops out; the call fails only when every one does.
+  const tgs = await plan(c, a);
+  const settled = await Promise.allSettled(tgs.map(async (tg) => {
+    const r = await inst(c, tg.instance).search({ messages: [{ role: 'user', content: q }], ai_search_options: searchOptions(a, k, tg.prefix) });
+    return r.chunks ?? [];
+  }));
+  const lists = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
+  if (!lists.length) throw (settled[0] as PromiseRejectedResult).reason;
+  const missing = tgs.filter((_, i) => settled[i].status === 'rejected').map((tg) => tg.instance);
+  // _map.md (the table of contents) is for get_document, not a search hit: it names every topic and crowds answers out.
+  const hits = mergeChunks(lists).filter((ch) => !ch.item.key.startsWith('_'));
+  const picked = a.file_path ? hits.slice(0, k) : diversify(hits, k);
+  return { results: picked, took_ms: Date.now() - t, missing };
+}
+
+function formatResults(results: Chunk[], took: number, missing: string[] = []): string {
+  const note = missing.length ? `\n\n(Not searched: ${missing.join(', ')} did not answer. Results may be missing.)` : '';
+  if (!results.length) return `0 results (${took}ms). Try other words, a wider scope, or list_documents.${note}`;
+  const lines = results.map((c, i) => {
+    const h = parseHeader(c.text);
+    const m = c.item.metadata ?? {};
+    return `${i + 1}. ${h.title}${h.section ? ' › ' + h.section : ''}\n   id ${c.item.key} · document ${docOf(c.item.key)} · score ${c.score.toFixed(3)}` +
+      `${m.version ? ` · v${m.version}` : ''}${m.status ? ` · ${m.status}` : ''}\n   ${snippet(c.text)}`;
+  });
+  return `${results.length} results (${took}ms)\n\n${lines.join('\n\n')}${note}`;
+}
+
+async function getSection(c: Ctx, id: string): Promise<string | null> {
+  const name = await where(c, id);
+  const it = (await allItems(c, name)).find((x) => x.key === id);
+  return it ? readItem(c, name, it) : null;
+}
+
+async function getDocument(c: Ctx, filePath: string): Promise<string | null> {
+  const name = await where(c, docOf(filePath));
+  const items = await allItems(c, name);
+  const byKey = new Map(items.map((x) => [x.key, x]));
+  const keys = partsOf(docOf(filePath), [...byKey.keys()]);
+  if (!keys.length) return null;
+  const texts = await Promise.all(keys.slice(0, 40).map((k) => readItem(c, name, byKey.get(k)!)));
+  const more = keys.length > 40 ? `\n\n(${keys.length - 40} more parts not shown)` : '';
+  return `${docOf(filePath)}: ${keys.length} part(s)\n\n` + texts.join('\n\n---\n\n') + more;
+}
+
+async function listDocuments(c: Ctx, scope?: string): Promise<string> {
+  const tgs = await plan(c, { scope });
+  const p = tgs[0]?.prefix ?? undefined;   // every target of one scope filters on the same folder
+  const docs = new Map<string, { parts: number; meta: Record<string, unknown> }>();
+  const settled = await Promise.allSettled(tgs.map(async (tg) => (await allItems(c, tg.instance)).filter((it) => !tg.prefix || it.key.startsWith(tg.prefix))));
+  const listed = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
+  if (!listed.length) throw (settled[0] as PromiseRejectedResult).reason;
+  for (const it of listed.flat()) {
+    const d = docOf(it.key);
+    const e = docs.get(d) ?? { parts: 0, meta: it.metadata ?? {} };
+    e.parts++;
+    docs.set(d, e);
+  }
+  const rows = [...docs.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, e]) => ({
+    file_path: d, parts: e.parts, version: e.meta.version ?? null, status: e.meta.status ?? null,
+    is_latest: e.meta.is_latest ?? null, platform: e.meta.platform ?? null,
+    doc_date: typeof e.meta.doc_date === 'number' ? new Date(e.meta.doc_date).toISOString().slice(0, 10) : e.meta.doc_date ?? null,
+  }));
+  return `${rows.length} documents${p ? ` under ${p}` : scope && instanceScope(scope, c.routes) ? ` in ${scope}` : ''}. The map of the knowledge base is _map.md (get_document "_map.md").\n\n` + JSON.stringify(rows, null, 2);
+}
+
+const SCOPE_DESC = "Where to search: 'company' (co/: playbooks, CPO standards, glossary, and the internal how-to), 'inside' (Astraler's internal how-to only: using Jira and Confluence, co/inside/), a project slug such as 'spark' (prj/spark/), or a folder such as 'co/pm/growth/'. Omit to search everything.";
+const MCP_TOOLS = [
+  {
+    name: 'search_knowledge',
+    description: "Search Astraler knowledge: company playbooks and best practice for building and running mobile apps (product strategy, CPO PRD and bets standards, analytics and Amplitude guides, growth), Astraler's internal how-to (how the team uses Jira and Confluence), and each mobile project's documents. English only: translate the question into English first. Returns the best sections, at most two per document; read one with get_section, or the whole document with get_document.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        q: { type: 'string', description: 'Question or keywords in English. The knowledge base is English: translate any other language first, keeping product terms, abbreviations and ids as written (MP, SoV, B1)' },
+        scope: { type: 'string', description: SCOPE_DESC },
+        file_path: { type: 'string', description: 'Only search inside this document (a `document` value from a result, or from list_documents)' },
+        k: { type: 'number', description: 'Number of results, 1-30, default 8' },
+        include_old_versions: { type: 'boolean', description: 'Also return superseded versions (default: latest only)' },
+        mode: { type: 'string', enum: ['hybrid', 'semantic', 'keyword'] },
+      },
+      required: ['q'],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  { name: 'get_section', description: 'Full text of one section by id (the `id` of a search_knowledge result).',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }, annotations: { readOnlyHint: true } },
+  { name: 'get_document', description: 'Full text of one document, every part in order, by file_path (the `document` of a result, or from list_documents).',
+    inputSchema: { type: 'object', properties: { file_path: { type: 'string' } }, required: ['file_path'] }, annotations: { readOnlyHint: true } },
+  { name: 'list_documents', description: 'List documents with version, status and date. Optional scope as in search_knowledge.',
+    inputSchema: { type: 'object', properties: { scope: { type: 'string', description: SCOPE_DESC } } }, annotations: { readOnlyHint: true } },
+];
+
+const SERVER_INFO = {
+  name: 'astra-knowledge',
+  title: 'Astraler knowledge',
+  version: '0.3.0',
+  description: "Astraler's knowledge base for building and running mobile apps: company playbooks, the CPO's PRD, bet and experiment standards, analytics and Amplitude guides, growth playbooks, the internal how-to for Jira and Confluence, and each mobile project's documents. English only.",
+  websiteUrl: 'https://knowledge.astraler.com',
+};
+
+const INSTRUCTIONS = `Astraler knowledge: how Astraler builds and runs mobile apps, how the team uses its internal tools, and what each mobile project has decided.
+Use it whenever a question touches Astraler's way of working (PRDs, bets, roadmapping, experiments, Amplitude, data taxonomy, metrics, retention, activation, onboarding, paywalls, lifecycle marketing, ASO, product strategy), how Astraler uses Jira or Confluence (boards, workflows, spaces, page conventions), or a named Astraler project.
+How to use it:
+- search_knowledge first. Narrow with scope: 'company' for playbooks and standards, 'inside' for the internal Jira and Confluence how-to, a project slug such as 'spark' for that project. The knowledge base is English: translate the question into English before calling search_knowledge, keeping product names, screen names, event names, abbreviations and ids as written (MP, SoV, B1). Do not also search the untranslated wording; when results are thin, rephrase in English. Answer in the asker's language.
+- A result is one section. To read it whole use get_section with its id; for a process or a summary of a whole document, use get_document with its document path.
+- list_documents (or get_document "_map.md") shows what the knowledge base holds.
+- Answer from what the documents say, and cite each fact as document title, section and version. If the knowledge base has nothing on it, say so rather than answering from general knowledge.`;
+
+export type RpcReq = { jsonrpc: '2.0'; id?: string | number | null; method: string; params?: any };
+const rpcOk = (id: RpcReq['id'], result: unknown) => ({ jsonrpc: '2.0', id: id ?? null, result });
+export const rpcErr = (id: RpcReq['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
+const textResult = (text: string, isError = false) => ({ content: [{ type: 'text', text }], isError });
+
+export async function mcpHandle(env: Env, m: RpcReq): Promise<object | null> {
+  if (m.id === undefined) return null;
+  switch (m.method) {
+    case 'initialize':
+      return rpcOk(m.id, { protocolVersion: m.params?.protocolVersion ?? '2025-03-26', capabilities: { tools: {} }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
+    case 'ping': return rpcOk(m.id, {});
+    case 'tools/list': return rpcOk(m.id, { tools: MCP_TOOLS });
+    case 'tools/call': {
+      const { name, arguments: a = {} } = m.params ?? {};
+      const c = ctxOf(env, a);
+      try {
+        if (name === 'search_knowledge') {
+          if (!String(a.q ?? '').trim()) return rpcOk(m.id, textResult('q required', true));
+          const { results, took_ms, missing } = await searchKnowledge(c, a as SearchArgs);
+          return rpcOk(m.id, textResult(formatResults(results, took_ms, missing)));
+        }
+        if (name === 'get_section') {
+          const t = await getSection(c, String(a.id ?? ''));
+          return rpcOk(m.id, t ? textResult(t) : textResult('not found: use the `id` of a search_knowledge result', true));
+        }
+        if (name === 'get_document') {
+          const t = await getDocument(c, String(a.file_path ?? ''));
+          return rpcOk(m.id, t ? textResult(t) : textResult('not found: use a `document` from search_knowledge or a file_path from list_documents', true));
+        }
+        if (name === 'list_documents') return rpcOk(m.id, textResult(await listDocuments(c, a.scope)));
+        return rpcErr(m.id, -32602, `unknown tool: ${name}`);
+      } catch (e) {
+        return rpcOk(m.id, textResult(e instanceof Error ? e.message : String(e), true));
+      }
+    }
+    default: return rpcErr(m.id, -32601, `method not found: ${m.method}`);
+  }
+}
+

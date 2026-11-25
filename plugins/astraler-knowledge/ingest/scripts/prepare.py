@@ -25,7 +25,7 @@ import tiktoken
 ENC = tiktoken.get_encoding("cl100k_base")  # AI Search đếm token bằng cl100k_base
 BUDGET = 900        # token mỗi file, kể cả khối đầu: dưới chunk 1024 → mỗi file ≈ một chunk
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import clean_source, knowledge_root, looks_vietnamese, lost_lines, strip_heading_pins  # noqa: E402
+from common import brief_instance, clean_source, knowledge_root, looks_vietnamese, lost_lines, strip_heading_pins  # noqa: E402
 
 ROOT = knowledge_root()                             # thư mục dữ liệu của người giữ kho (có brief.yaml)
 CONTENT = ROOT.parent                               # thư mục cha (file_goc tính từ đây, ví dụ ai-search/sources/…)
@@ -182,6 +182,8 @@ def main(batch: str, tree: str = "kb-mobile", raw: bool = False) -> None:
         if why:
             skipped.append((r["file_goc"], why)); continue
         src = CONTENT / r["file_goc"]
+        if not src.exists() and (ROOT / r["file_goc"]).exists():   # "sources/…" from the data folder itself
+            src = ROOT / r["file_goc"]
         r["tieu_de"] = strip_heading_pins("# " + r["tieu_de"])[2:]   # tiêu đề lấy từ H1 có thể còn ghim `{#id}`
         if looks_vietnamese(r["tieu_de"] + " " + r.get("loai", "")):   # kho chỉ tiếng Anh (2026-11-19)
             warn.append((r["key"], f"tieu_de/loai có chữ tiếng Việt: {r['tieu_de']} · {r.get('loai', '')}"))
@@ -213,10 +215,13 @@ def main(batch: str, tree: str = "kb-mobile", raw: bool = False) -> None:
         bodies = []
         if (OUT / key).exists():
             (OUT / key).unlink()
-        gs = group(pieces(text, body_budget), body_budget)
+        # A document that keeps `#` headings after its title uses them as chapters ("# 5. Steps for a new project"):
+        # cut and label by them first, or two chapters' steps run together under one label (kb-inside, 2026-11-25).
+        top = 1 if any(not t == "" for t, _ in sections(text, 1)) else 2
+        gs = group(pieces(text, body_budget, top), body_budget)
         for i, (titles, body) in enumerate(gs, 1):
             names = [t for t in dict.fromkeys(titles) if t]
-            subs = [h for h in re.findall(r"(?m)^#{2,4} (.+)$", body) if h not in names and not any(h in n for n in names)]
+            subs = [h for h in re.findall(r"(?m)^#{1,4} (.+)$", body) if h not in names and not any(h in n for n in names)]
             # tu_khoa (manifest, tuỳ chọn, cách nhau bằng ;): thuật ngữ nằm trong một mục nhưng không có trong
             # heading nào, ví dụ "ICE Score" là một dòng in đậm của Bets and Roadmapping. Phần nào chứa thì tên phần
             # mang nó; chữ của tài liệu không đổi (2026-11-14).
@@ -262,9 +267,9 @@ if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("batch")
-    ap.add_argument("--tree", default="kb-mobile", help="thư mục cây key, theo instance (mặc định kb-mobile)")
+    ap.add_argument("--tree", help="thư mục cây key, theo instance (mặc định: instance trong brief.yaml)")
     ap.add_argument("--budget", type=int, default=BUDGET, help="token mỗi file, kể cả khối đầu; dưới chunk_size của instance")
     ap.add_argument("--raw", action="store_true", help="chỉ bỏ ghim {#id}, không dọn Mermaid, :::note Source, link, ảnh, in nghiêng")
     a = ap.parse_args()
     BUDGET = a.budget
-    main(a.batch, a.tree, a.raw)
+    main(a.batch, a.tree or brief_instance(ROOT), a.raw)

@@ -1,6 +1,6 @@
 {
   "name": "astraler-knowledge",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "Astraler knowledge in Claude Code: ask the company's one knowledge base (knowledge.astraler.com), build a project's knowledge in its knowledge/ folder with section-level citations, and prepare, upload and evaluate batches (knowledge admin only).",
   "author": {
     "name": "Astraler Technology"

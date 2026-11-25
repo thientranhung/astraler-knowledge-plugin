@@ -45,25 +45,85 @@ export function scopePrefix(scope?: string): string | undefined {
 
 export interface SearchArgs { q?: string; scope?: string; file_path?: string; k?: number; include_old_versions?: boolean; mode?: string }
 
-/** The metadata filter for a search. `file_path` wins over `scope`. */
-export function buildFilters(a: SearchArgs): Filter {
+/** The metadata filter for a search. `file_path` wins over `scope`. `prefix` overrides the scope's folder
+ * (null: no folder filter, for a scope that names a whole instance such as 'inside'). */
+export function buildFilters(a: SearchArgs, prefix?: string | null): Filter {
   const f: Filter = {};
   if (!a.include_old_versions) f.is_latest = true;
   if (a.file_path) {
     const doc = docOf(a.file_path);
     f.folder = folderRange(doc.replace(/\.md$/, '') + '/');
   } else {
-    const p = scopePrefix(a.scope);
+    const p = prefix === null ? undefined : prefix ?? scopePrefix(a.scope);
     if (p) f.folder = folderRange(p);
   }
   return f;
 }
 
+// ---------- instances: one Worker, several AI Search instances in the namespace (2026-11-25) ----------
+// kb-mobile holds company and project knowledge; kb-inside holds Astraler's internal how-to (Jira, Confluence)
+// under co/inside/…. ROUTES (a Worker var) sends key prefixes to an instance: "co/inside/=kb-inside"; any other
+// key belongs to the default instance (INSTANCE).
+
+export interface Route { prefix: string; instance: string }
+
+export function parseRoutes(s?: string): Route[] {
+  return (s ?? '').split(',').map((x) => x.trim()).filter(Boolean).flatMap((x) => {
+    const [p, i] = x.split('=').map((y) => y.trim());
+    return p && i ? [{ prefix: p.endsWith('/') ? p : p + '/', instance: i }] : [];
+  });
+}
+
+/** The instance that holds a key (or a document path). */
+export function instanceOfKey(key: string, routes: Route[], def: string): string {
+  return routes.find((r) => key.startsWith(r.prefix))?.instance ?? def;
+}
+
+/** Every instance this Worker serves: the default first, then the routed ones. */
+export function allInstances(routes: Route[], def: string): string[] {
+  return [...new Set([def, ...routes.map((r) => r.instance)])];
+}
+
+/** A scope that names a routed instance by its short name: 'inside' → 'kb-inside'. Checked before project
+ * slugs, so no project may be called 'inside'. */
+export function instanceScope(scope: string | undefined, routes: Route[]): string | undefined {
+  const s = (scope ?? '').trim();
+  return s ? routes.find((r) => r.instance === `kb-${s}`)?.instance : undefined;
+}
+
+export interface Target { instance: string; prefix: string | null }
+
+/** Where one search, or one listing, goes: each instance with the folder to filter on (null: none).
+ * - file_path: the instance that holds it;
+ * - 'inside' (a routed instance's short name): that instance, whole;
+ * - a folder inside a routed prefix (co/inside/jira/…): that instance;
+ * - a folder that contains routed prefixes ('company' = co/): the default and those instances;
+ * - any other folder or project: the default;
+ * - no scope: every instance. */
+export function targets(a: { scope?: string; file_path?: string }, routes: Route[], def: string): Target[] {
+  if (a.file_path) return [{ instance: instanceOfKey(docOf(a.file_path), routes, def), prefix: null }];
+  const whole = instanceScope(a.scope, routes);
+  if (whole) return [{ instance: whole, prefix: null }];
+  const p = scopePrefix(a.scope);
+  if (!p) return allInstances(routes, def).map((instance) => ({ instance, prefix: null }));
+  const inside = routes.find((r) => p.startsWith(r.prefix));
+  if (inside) return [{ instance: inside.instance, prefix: p }];
+  const under = [...new Set(routes.filter((r) => r.prefix.startsWith(p)).map((r) => r.instance))];
+  return [{ instance: def, prefix: p }, ...under.filter((i) => i !== def).map((instance) => ({ instance, prefix: p }))];
+}
+
+/** Results of several instances as one list, best score first. This holds only while every instance is created
+ * with the same embedding model, chunking and reranking setting as kb-mobile: a reranked score (0.06-0.18 on short
+ * questions) and a plain one (around 0.4-0.5) are not on one scale. Not measured across instances yet. */
+export function mergeChunks(lists: Chunk[][]): Chunk[] {
+  return lists.flat().sort((x, y) => y.score - x.score);
+}
+
 // Every search states its own thresholds, so an instance setting cannot silently empty it. The reranker
 // (bge-reranker-base) scores short "What is X?" questions at 0.06-0.18, and the instance score_threshold 0.4 then
 // cut every hit (App Inception, 2026-11-19). Reranking itself stays as the instance sets it.
-export function searchOptions(a: SearchArgs, k: number): Record<string, unknown> {
-  const retrieval: Record<string, unknown> = { filters: buildFilters(a), max_num_results: Math.min(50, k * 3), match_threshold: 0.3, keyword_match_mode: 'or' };
+export function searchOptions(a: SearchArgs, k: number, prefix?: string | null): Record<string, unknown> {
+  const retrieval: Record<string, unknown> = { filters: buildFilters(a, prefix), max_num_results: Math.min(50, k * 3), match_threshold: 0.3, keyword_match_mode: 'or' };
   if (a.mode === 'semantic') retrieval.retrieval_type = 'vector';
   if (a.mode === 'keyword') retrieval.retrieval_type = 'keyword';
   return { retrieval, reranking: { match_threshold: 0 } };

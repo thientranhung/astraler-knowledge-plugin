@@ -67,6 +67,21 @@ def test_clean_source():
     assert "\n\n\n" not in out
 
 
+def test_italics_but_not_globs():
+    assert common.clean_source("The *first* release, (*really*).") == "The first release, (really)."
+    assert common.clean_source("Files prd-*.md and bet-*.md stay.") == "Files prd-*.md and bet-*.md stay."
+    assert common.clean_source("Price 4.99* applies; * not italic *") == "Price 4.99* applies; * not italic *"
+
+
+def test_links_with_brackets_and_parens():
+    s = "See [Create groups](<https://x.net/wiki/a#2.-Nh%C3%B3m-(Product-groups)>)."
+    assert common.clean_source(s) == s                       # an http(s) link stays whole
+    assert common.clean_source("A [page](../a(b).md#x), [ext](https://e.com/a_(b)) and ![alt](/i.png \"t\").") == \
+        "A page, [ext](https://e.com/a_(b)) and (Image: alt)."
+    assert common.clean_source("[x] (y) and [broken](no close") == "[x] (y) and [broken](no close"
+    assert common.clean_source("[local](<my page.md>)") == "local"
+
+
 def test_details_kept_unless_mermaid():
     keep = "<details>\n<summary>How mermaid colonies grow</summary>\n\nKept text.\n\n</details>\n"
     assert "Kept text." in common.clean_source(keep.replace("mermaid", "coral"))
@@ -74,6 +89,13 @@ def test_details_kept_unless_mermaid():
     assert "sequenceDiagram" not in common.clean_source(fenced)
     prose = "<details>\n<summary>Notes</summary>\n\nWe dropped mermaid diagrams in v2.\n\n</details>\n"
     assert "We dropped mermaid diagrams" in common.clean_source(prose)
+
+
+def test_brief_instance(tmp_path):
+    (tmp_path / "brief.yaml").write_text("account_id: x\ninstance: kb-inside   # internal how-to\n", encoding="utf-8")
+    assert common.brief_instance(tmp_path) == "kb-inside"
+    (tmp_path / "brief.yaml").write_text("namespace: astraler\n", encoding="utf-8")
+    assert common.brief_instance(tmp_path) == "kb-mobile"
 
 
 def test_looks_vietnamese():

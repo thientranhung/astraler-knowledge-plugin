@@ -206,7 +206,10 @@ là cái gật của anh.
   Anh gật "làm đi" (2026-12-10): ĐÃ xoá `prj/spark/` trên kb-mobile (1.360 item qua Items API; kb-mobile còn 1.339
   item, 0 dưới `prj/spark/`; nạp lại được từ các lô trên máy). Bài học: xoá song song bị 429 sau ~700 item và token
   wrangler hết hạn giữa chừng; xoá tuần tự chạy ~2,6 item/phút; vector của item vừa xoá còn ra trong kết quả tìm
-  thêm khoảng 20 phút rồi mới mất. Việc lớn lần sau nên hỏi Cloudflare cách xoá theo lô. `refreshTokenTTL` 1 năm
+  thêm khoảng 20 phút rồi mới mất. Việc lớn lần sau nên hỏi Cloudflare cách xoá theo lô.
+  Phiên Spark xác nhận (2026-12-10): thử lại khớp; `deploy.sh` của Portal đã gọi POST …/jobs (commit 7e82921 bên họ);
+  lastmod của sitemap theo ngày commit từng file nguồn, nên trang không đổi giữ thẻ meta `version` cũ: số version in
+  ở kết quả web có thể thấp hơn bản Portal hiện hành, nguồn đúng là `confluence_version`. Spark ngừng `/pm-knowledge-update`. `refreshTokenTTL` 1 năm
   (deploy `bfb7eaae`; mặc định thư viện là 30 ngày, KHÔNG phải vô hạn: 16 grant cũ hết hạn từ 2026-12-13 tới
   2027-01-07); "quét ngay": Portal deploy bằng wrangler của anh, em đưa phiên Spark lệnh curl POST …/jobs.
 

@@ -97,6 +97,10 @@ const makeProvider = (baseUrl: string) => new OAuthProvider<Env>({
   tokenEndpoint: '/oauth/token',
   clientRegistrationEndpoint: '/oauth/register',
   clientIdMetadataDocumentEnabled: true,
+  // A sign-in lasts one year (admin's decision, 2026-12-10; the Access session in front of /authorize is 8760h too).
+  // The library's default is 30 days. A grant keeps the lifetime it was given at sign-in, so grants made before
+  // this change still end 30 days after they were made.
+  refreshTokenTTL: 365 * 24 * 3600,
   scopesSupported: ['mcp:read'],
   requiredScopes: ['mcp:read'],
   resourceMetadata: { resource: `${baseUrl}/mcp`, authorization_servers: [baseUrl] },

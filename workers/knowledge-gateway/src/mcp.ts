@@ -111,14 +111,15 @@ async function searchKnowledge(c: Ctx, a: SearchArgs) {
   // An instance that fails (not created yet, an outage) drops out; the call fails only when every one does.
   const tgs = await plan(c, a);
   const settled = await Promise.allSettled(tgs.map(async (tg) => {
-    const r = await inst(c, tg.instance).search({ messages: [{ role: 'user', content: q }], ai_search_options: searchOptions(a, k, tg.prefix, tg.web) });
+    const r = await inst(c, tg.instance).search({ messages: [{ role: 'user', content: q }], ai_search_options: searchOptions(a, tg.web && a.file_path ? 17 : k, tg.prefix, tg.web) });
     return r.chunks ?? [];
   }));
   const lists = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
   if (!lists.length) throw (settled[0] as PromiseRejectedResult).reason;
   const missing = tgs.filter((_, i) => settled[i].status === 'rejected').map((tg) => tg.instance);
   // _map.md (the table of contents) is for get_document, not a search hit: it names every topic and crowds answers out.
-  const hits = mergeChunks(lists).filter((ch) => !ch.item.key.startsWith('_'));
+  const page = a.file_path && isUrl(a.file_path) ? a.file_path : '';   // one page of a website: keep its chunks only
+  const hits = mergeChunks(lists).filter((ch) => !ch.item.key.startsWith('_') && (!page || ch.item.key === page));
   const picked = a.file_path ? hits.slice(0, k) : diversify(hits, k);
   return { results: picked, took_ms: Date.now() - t, missing };
 }

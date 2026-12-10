@@ -189,7 +189,7 @@ describe('a website instance (a project documentation site)', () => {
   });
   it('sends no is_latest and no key folder to a website instance', () => {
     expect(buildFilters({ scope: 'demo' }, null, true)).toEqual({});
-    expect(buildFilters({ file_path: page }, null, true)).toEqual({ folder: page });
+    expect(buildFilters({ file_path: page }, null, true)).toEqual({});   // a filter value holds 64 bytes at most
     expect(buildFilters({ scope: 'demo' }, 'prj/demo/')).toHaveProperty('is_latest', true);
   });
   it('makes a title from an address and drops heading anchors', () => {
@@ -219,6 +219,14 @@ describe('a website instance (a project documentation site)', () => {
     expect(seen).toEqual([{ instance: 'kb-mobile', filters: expect.objectContaining({ is_latest: true }) }, { instance: 'kb-demo-web', filters: {} }]);
     expect(text).toContain(`1. Limits and plans › 2. Limits\n   id ${page} · document ${page} · score 0.800 · v4.2.0 · final\n   confluence_page_id 4242 · confluence_version 7 · url https://s.example/wiki/spaces/D/pages/4242\n   ### 2. Limits The limit is 12 items.`);
     expect(text).toContain('Confluence is the source of truth');
+  });
+  it('a search inside one page keeps only that page', async () => {
+    const { env: e, seen } = env(cfMeta);
+    const hit = (await call(e, 'search_knowledge', { q: 'limit', file_path: page })).result.content[0].text as string;
+    expect(seen).toEqual([{ instance: 'kb-demo-web', filters: {} }]);
+    expect(hit.startsWith('1 results')).toBe(true);
+    const miss = (await call(env(cfMeta).env, 'search_knowledge', { q: 'limit', file_path: page + 'other/' })).result.content[0].text as string;
+    expect(miss.startsWith('0 results')).toBe(true);
   });
   it('a page without the Confluence tags has no Confluence line', async () => {
     const text = (await call(env({ version: '4.2.0', status: 'draft' }).env, 'search_knowledge', { q: 'limit', scope: 'demo' })).result.content[0].text as string;

@@ -50,7 +50,9 @@ export interface SearchArgs { q?: string; scope?: string; file_path?: string; k?
 export function buildFilters(a: SearchArgs, prefix?: string | null, web = false): Filter {
   // A website instance has no is_latest (a page is always the current one) and no key folders: its items are
   // page addresses, and the `folder` of an item is the address itself.
-  if (web) return a.file_path ? { folder: a.file_path } : {};
+  // (A filter value may hold 64 bytes at most, less than a page address: a search inside one page is filtered
+  // on the results instead, in searchKnowledge.)
+  if (web) return {};
   const f: Filter = {};
   if (!a.include_old_versions) f.is_latest = true;
   if (a.file_path) {

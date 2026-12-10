@@ -19,6 +19,8 @@ the first: instance `kb-spark-web` reads the English pages of its docs portal ev
   `list_documents` reads at most 40 pages a call and says when its list is incomplete. Search was not affected.
 - `/astra-knowledge-search`: results whose id is a page address. `/astra-knowledge-ingest`: what a website instance
   is and that it needs no batch.
+- After the release (same day, Worker only): a search with `file_path` set to a page address failed, because a filter
+  value holds 64 bytes at most; the page's chunks are now picked from the results.
 - Known: a content selector (`article`, `.theme-doc-markdown`) made every page fail with
   `markdown_conversion_empty` on this site, so `kb-spark-web` indexes whole pages; whether navigation text hurts
   retrieval is not measured. Chunks of a website page carry no title or section label of their own. Scores of the

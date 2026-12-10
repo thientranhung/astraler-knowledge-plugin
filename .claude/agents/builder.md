@@ -199,7 +199,7 @@ là cái gật của anh.
   nằm trong cấu hình instance; cần sửa `source_params` thì phải gửi lại cả header (tạo token mới). Bài học: bước tạo
   instance đòi robots.txt cho phép (lỗi `forbidden_robots_txt`, `forbidden_sitemap`; "Allow: /docs/" + "Disallow: /"
   không qua, phải "Allow: /"); selector làm mọi trang lỗi `markdown_conversion_empty` (HTML của Portal nén, bỏ thẻ
-  đóng); item web tải về là HTML thô. Worker var `WEB`; server 0.5.0; deploy `3ea1c5b0` (trước đó `2d474684`).
+  đóng); item web tải về là HTML thô. Worker var `WEB`; server 0.5.0; deploy `f5c61a50` (sửa tìm trong một trang web: giá trị filter tối đa 64 byte nên lọc trên kết quả; trước đó `3ea1c5b0`, `2d474684`).
   Sửa lỗi có sẵn: get_section/get_document/list_documents hỏng trên kb-mobile ("Too many subrequests") từ khi kho
   vượt 2.500 item; nay tra theo `search` của Items API.
   CHƯA làm, chờ anh gật lần hai: xoá `prj/spark/` trên kb-mobile (157 tài liệu). Chờ anh quyết: "quét ngay" từ CI của

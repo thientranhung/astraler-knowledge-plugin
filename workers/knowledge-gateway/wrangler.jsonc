@@ -21,7 +21,7 @@
     // key prefix → instance; other keys are in INSTANCE. kb-inside: internal Jira and Confluence how-to, every key under co/inside/ (2026-11-25)
     "ROUTES": "co/inside/=kb-inside",
     // website instances (AI Search crawls a documentation site): "<project scope>=<instance>=<address prefix>". kb-spark-web: Spark's
-    // docs portal, English pages under /docs/, re-crawled every 6 hours through an Access service token (2026-12-10)
+    // docs portal, English pages under /docs/, re-crawled every hour through an Access service token (2026-12-10)
     "WEB": "spark=kb-spark-web=https://spark-docs.astraler.com/"
   },
   "ai_search_namespaces": [{ "binding": "AI_SEARCH", "namespace": "astraler" }],

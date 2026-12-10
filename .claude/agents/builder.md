@@ -190,7 +190,8 @@ là cái gật của anh.
 
 - 0.9.0 (2026-12-10, phiên Spark đề xuất, anh "ok em, anh cho phép"): Spark chuyển sang nguồn Website của AI Search.
   Instance `kb-spark-web` (namespace astraler, cấu hình retrieval chép từ kb-mobile, score_threshold 0, cache 6 giờ,
-  sync 1 giờ (anh gật 2026-12-10; lúc tạo là 6 giờ; đo: lần quét khi không trang nào đổi xong trong 12 giây), sitemap `/docs/sitemap.xml`, loại `vi/search/category`, KHÔNG selector, 5 trường meta:
+  sync 6 giờ (anh chốt 2026-12-10: giữ 6 giờ, Portal deploy thì gọi quét ngay; em từng đặt 1 giờ rồi trả lại; đo: lần quét
+  khi không trang nào đổi xong trong 12 giây), sitemap `/docs/sitemap.xml`, loại `vi/search/category`, KHÔNG selector, 5 trường meta:
   confluence_page_id, confluence_version, confluence_url, version, status). 71 trang. Access: app
   "Spark docs /docs (team + AI Search crawler)" (`5264fbdb-783c-4318-8dfe-f9339bbb477d`, policy team + policy service
   token `2a582df7-65d3-47b7-bc4f-bb974a0a5ae1`), service token `ai-search-crawler-spark-docs`

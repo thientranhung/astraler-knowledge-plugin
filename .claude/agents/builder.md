@@ -120,8 +120,8 @@ là cái gật của anh.
   D1, Vectorize, R2, KV `astra-lumo-knowledge-staging…`. Bucket R2 cũ `astraler-lumo-kb-staging-raw` (rỗng)
   cũng đã xoá. Trên Cloudflare không còn gì của Lumo. Thư mục Lumo trên máy đã xoá.
 - Quyền đọc kho `knowledge.astraler.com` là việc của repo này (bên dữ liệu chuyển sang 2026-11-15, a5d59b2).
-  Hiện dùng một khoá team chung (anh chấp nhận trong giai đoạn xây dựng). Sau này: Cloudflare Access bằng Google,
-  chỉ `@astraler.com`, cần anh Uyên cấp quyền Zero Trust. Chưa làm.
+  Từ 2026-12-10 người dùng đăng nhập qua Cloudflare Access bằng email `@astraler.com`, mã gửi email (mục 0.7.1 ở dưới);
+  khoá team chỉ còn cho script. Sau này nếu cần: đổi sang đăng nhập Google.
   Public endpoint của AI Search (kb-mobile): anh đã tắt (2026-11-15). Cửa đọc duy nhất là Worker gateway.
 - Cho PM quyền ghi (anh để sau, 2026-11-15). Hướng đã bàn: trước là PR lô vào `astraler-pm-knowledge-base`,
   anh duyệt, GitHub Action chạy `upload.py` bằng token trong Secrets; sau là tool ghi trong Worker gateway, khoá
@@ -164,5 +164,15 @@ là cái gật của anh.
   `astraler-knowledge--v0.7.0` (4db11c0), Worker version `e6530370` (2026-11-25). Thử sau deploy: `inside` và
   `company` ra Jira; ba câu mobile không bị kb-inside chen. Chờ: phiên Inside đổi key, nạp lại với `--prune co/`
   (anh gật), eval Inside ~12 câu, eval41.
+
+- 0.7.1 (2026-12-10, phiên Spark chuyển lời, anh gật "ok làm đi"): đăng nhập bằng email `@astraler.com` qua Cloudflare
+  Access thay khoá team. App Access riêng "Astraler Knowledge sign-in" (`7df701d9-0720-4564-8703-dd20a0fbd507`), chỉ
+  trước `knowledge.astraler.com/authorize`, dùng lại policy "Astraler team (@astraler.com + extra emails)", mã gửi email
+  (One-time PIN; Google để sau), phiên 24 giờ. Worker kiểm JWT (`src/access.ts`), thiếu thì 403 (kể cả `workers.dev`),
+  grant ghi theo email; grant cũ (`astraler`) vẫn chạy. Khoá team còn dùng làm Bearer trên `/mcp` cho script.
+  Deploy version `3ac1056c` (bản trước `e6530370` để rollback). Rollback đủ: rollback Worker rồi mới xoá app Access.
+  Chưa thử: luồng đầy đủ nhận mã email (cần người), Bearer khoá team sau deploy (em không đọc Keychain).
+  Anh cho phát hành (2026-12-10): tag `astraler-knowledge--v0.7.1`. Anh cần quyết: đổi `API_KEY` và thu hồi grant cũ
+  (khoá team và grant `astraler` vẫn vào được `/mcp` mà không qua Access).
 
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

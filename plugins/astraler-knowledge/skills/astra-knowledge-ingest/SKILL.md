@@ -37,7 +37,7 @@ Resolve the scripts folder once (`<scripts>` below) and reuse it. `common.py` fi
 `ASTRALER_KNOWLEDGE_ROOT`, the older `ASTRA_KNOWLEDGE_ROOT`, the current folder, `./knowledge/ai-search`,
 `./ai-search` that holds `brief.yaml`. It stops with a clear message when none does; nothing is ever written into
 the plugin folder.
-Tokens are read inside the command (`CF_TOKEN=$(npx wrangler auth token | tail -1)`; the team key from
+Tokens are read inside the command (`CF_TOKEN=$(npx wrangler auth token | tail -1)`; the script key for `eval.py` from
 `ASTRALER_KNOWLEDGE_KEY`, the older `ASTRA_KNOWLEDGE_KEY`, or the Keychain item `astra-knowledge-api-key`) and
 never printed or pasted into chat.
 

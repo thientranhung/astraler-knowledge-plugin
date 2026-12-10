@@ -21,7 +21,9 @@ export interface Env {
   AI_SEARCH: AiSearchNamespace;
   OAUTH_KV: KVNamespace;
   OAUTH_PROVIDER: OAuthHelpers;
-  API_KEY: string;
+  API_KEY: string;             // shared key for scripts (Bearer on /mcp); people sign in through Cloudflare Access
+  ACCESS_TEAM_DOMAIN?: string; // e.g. astraler.cloudflareaccess.com
+  ACCESS_AUD?: string;         // AUD tag of the Access application in front of /authorize
   BASE_URL: string;
   INSTANCE: string;
   INSTANCES?: string; // comma list allowed for the hidden `_instance` argument (eval only)

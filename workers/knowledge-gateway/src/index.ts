@@ -7,6 +7,7 @@
 // list_documents), so the plugins switch by changing a URL. Design: docs/history/mot-kho-kien-thuc.md. Tools: mcp.ts.
 import { OAuthProvider, AuthorizationError, CimdFetchError, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { mcpHandle, rpcErr, safeEqual, type Env, type RpcReq } from './mcp';
+import { accessIdentity } from './access';
 export { mcpHandle, type Env } from './mcp';
 
 async function mcpRequest(env: Env, req: Request): Promise<Response> {
@@ -21,11 +22,13 @@ async function mcpRequest(env: Env, req: Request): Promise<Response> {
   return out ? Response.json(out) : new Response(null, { status: 202 });
 }
 
-// ---------- OAuth: /authorize signs in with the team key (until Cloudflare Access is on) ----------
+// ---------- OAuth: /authorize sits behind Cloudflare Access (email sign-in, since 2026-12-10) ----------
+// Access is only in front of knowledge.astraler.com/authorize; /mcp, /oauth/* and /.well-known/* stay open to MCP
+// clients. The Worker checks the Access token itself (access.ts), so workers.dev cannot be used to skip the sign-in.
 const esc = (v: string) => v.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'";
 
-function consentPage(d: Awaited<ReturnType<OAuthHelpers['describeConsent']>>, handle: string, error?: string): string {
+function consentPage(d: Awaited<ReturnType<OAuthHelpers['describeConsent']>>, handle: string, email: string): string {
   const origin = d.clientDomain ? `Công bố bởi <strong>${esc(d.clientDomain)}</strong>.` : 'Ứng dụng này tự đăng ký, tên chưa được xác minh.';
   return `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cấp quyền cho ${esc(d.clientName)}</title>
@@ -33,18 +36,22 @@ function consentPage(d: Awaited<ReturnType<OAuthHelpers['describeConsent']>>, ha
 <h1>Kho kiến thức Astraler</h1>
 <p><strong>${esc(d.clientName)}</strong> muốn đọc kho kiến thức Astraler. ${origin} Token sẽ gửi tới <strong>${esc(d.redirectHost)}</strong>.</p>
 ${d.redirectIsLoopback ? '<p><strong>Quyền sẽ gửi tới một ứng dụng trên máy này.</strong> Chỉ tiếp tục nếu bạn vừa mở đăng nhập từ ứng dụng đó.</p>' : ''}
-${error ? `<p class="err">${esc(error)}</p>` : ''}
+<p>Bạn đang đăng nhập bằng <strong>${esc(email)}</strong>.</p>
 <form method="post">
   <input type="hidden" name="handle" value="${esc(handle)}">
-  <input type="password" name="passphrase" placeholder="Khoá của team" autocomplete="current-password" required autofocus>
   <button name="decision" value="approve">Cho phép</button>
-  <button name="decision" value="deny" formnovalidate>Từ chối</button>
+  <button name="decision" value="deny">Từ chối</button>
 </form></html>`;
 }
 
 async function authorize(req: Request, env: Env): Promise<Response> {
   const oauth = env.OAUTH_PROVIDER;
   const text = (msg: string, status = 400) => new Response(msg, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  const who = await accessIdentity(req, { teamDomain: env.ACCESS_TEAM_DOMAIN ?? '', aud: env.ACCESS_AUD ?? '' });
+  if (!who.ok) {
+    console.warn(`authorize refused: ${who.reason}`);
+    return text(`Chưa đăng nhập Astraler. Hãy bắt đầu lại từ ứng dụng (địa chỉ ${env.BASE_URL}) và đăng nhập bằng email @astraler.com.`, 403);
+  }
   try {
     if (req.method === 'GET') {
       const r = await oauth.parseAuthRequest(req);
@@ -52,7 +59,7 @@ async function authorize(req: Request, env: Env): Promise<Response> {
       const consent = await oauth.beginConsent(r);
       consent.headers.set('Content-Type', 'text/html; charset=utf-8');
       consent.headers.set('Content-Security-Policy', PAGE_CSP);
-      return new Response(consentPage(details, consent.handle), { headers: consent.headers });
+      return new Response(consentPage(details, consent.handle, who.email), { headers: consent.headers });
     }
     if (req.method !== 'POST') return text('method not allowed', 405);
     const form = await req.formData();
@@ -61,17 +68,9 @@ async function authorize(req: Request, env: Env): Promise<Response> {
       const denied = await oauth.denyConsent(req, handle);
       return new Response(null, { status: 302, headers: denied.headers });
     }
-    const pass = String(form.get('passphrase') ?? '');
-    if (!env.API_KEY || !pass || !(await safeEqual(pass, env.API_KEY))) {
-      const r = await oauth.parseAuthRequest(req).catch(() => null);
-      if (!r) return text('Phiên hết hạn, hãy bắt đầu lại từ ứng dụng.');
-      const details = await oauth.describeConsent(r);
-      const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': PAGE_CSP });
-      return new Response(consentPage(details, handle, 'Sai khoá.'), { status: 401, headers: h });
-    }
     const approved = await oauth.approveConsent(req, handle, { scope: ['mcp:read'] });
     const { redirectTo } = await oauth.completeAuthorization({
-      request: approved.request, userId: 'astraler', metadata: {}, scope: approved.request.scope, props: { userId: 'astraler' },
+      request: approved.request, userId: who.email, metadata: { via: 'cloudflare-access' }, scope: approved.request.scope, props: { userId: who.email, email: who.email },
     });
     approved.headers.set('Location', redirectTo);
     return new Response(null, { status: 302, headers: approved.headers });
@@ -104,7 +103,7 @@ const makeProvider = (baseUrl: string) => new OAuthProvider<Env>({
 });
 let provider: ReturnType<typeof makeProvider> | undefined;
 
-// A Bearer team key works on /mcp directly (Claude Code, Codex, scripts); everything else goes through OAuth.
+// A Bearer team key still works on /mcp directly (scripts, eval, Codex); people sign in through OAuth + Access.
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     if (new URL(req.url).pathname === '/mcp') {

@@ -20,7 +20,7 @@ In Claude Code, from the project folder:
 ```
 
 Then run `/astra-knowledge-init`. It checks the sign-in (`/mcp` → `astraler-knowledge` → Authenticate,
-with the team key from the knowledge admin; the plugin holds no key) and, for a project owner, sets up the
+then sign in with your `@astraler.com` email (a one-time code is sent to it); the plugin holds no key) and, for a project owner, sets up the
 project.
 
 ## Develop

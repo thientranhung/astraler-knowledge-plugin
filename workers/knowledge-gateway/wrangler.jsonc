@@ -11,6 +11,10 @@
   "routes": [{ "pattern": "knowledge.astraler.com", "custom_domain": true }],
   "vars": {
     "BASE_URL": "https://knowledge.astraler.com",
+    // Cloudflare Access application "Astraler Knowledge sign-in" (7df701d9-0720-4564-8703-dd20a0fbd507), in front of
+    // knowledge.astraler.com/authorize only; policy "Astraler team (@astraler.com + extra emails)". Ids, not secrets.
+    "ACCESS_TEAM_DOMAIN": "astraler.cloudflareaccess.com",
+    "ACCESS_AUD": "731a40710f9d7b576be85b1ddb4798b0b067c90baed3f21aceeedf14e94f9c28",
     "INSTANCE": "kb-mobile",
     // eval's hidden _instance may name these
     "INSTANCES": "kb-mobile,kb-inside",

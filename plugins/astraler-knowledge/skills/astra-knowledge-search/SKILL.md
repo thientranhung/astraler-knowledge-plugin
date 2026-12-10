@@ -120,8 +120,8 @@ straight from the source document and was not checked against the rest of the pr
 Say what the server said and never present an error as "no results".
 
 - **Not signed in, or access refused:** say it once, with how: `/mcp` → `astraler-knowledge` → Authenticate,
-  with the team key from the knowledge admin (`/astra-knowledge-init` checks it). Never ask the asker to
-  paste the key into the chat.
+  then sign in with your `@astraler.com` email (a one-time code is sent to it); `/astra-knowledge-init` checks it. Never ask the asker to
+  paste the emailed code into the chat.
 - **Another server with the same tool names.** An older plugin install may still bring the old knowledge
   server (`astra-mobile-knowledge`, `pm.kb.astraler.com`) with the same tool names. That server was deleted
   on 2026-11-15, so it only fails. This skill uses only `astraler-knowledge`. Do not try another server to

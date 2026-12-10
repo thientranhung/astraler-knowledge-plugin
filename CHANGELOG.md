@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.1 · 2026-12-10
+
+People sign in to Astraler knowledge with their `@astraler.com` email instead of the shared team key (admin's
+decision, 2026-12-10).
+
+- Cloudflare Access application "Astraler Knowledge sign-in" sits in front of `knowledge.astraler.com/authorize`
+  only (policy "Astraler team (@astraler.com + extra emails)", one-time PIN by email, 24 h session). `/mcp`,
+  `/oauth/*` and `/.well-known/*` are not behind Access: MCP clients cannot pass it.
+- Worker `astra-knowledge`: `/authorize` checks the Access token (`Cf-Access-Jwt-Assertion`: RS256 signature
+  against the team's keys, audience, issuer, expiry, an email claim; `src/access.ts`, `test/access.test.ts`) and
+  answers 403 without a valid one, so the `workers.dev` address cannot skip the sign-in. The consent page shows
+  the signed-in email and has no key box. A grant is stored under the person's email (was one shared user
+  `astraler`); grants made before the change keep working. New vars `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` (ids).
+- The shared key still works as a Bearer token on `/mcp` for scripts (`eval.py`) and clients without OAuth.
+- Skills and README: sign-in is by email, not by a key from the knowledge admin.
+
 ## 0.7.0 · 2026-11-25
 
 One Worker, two AI Search instances: `kb-inside` holds Astraler's internal Jira and Confluence how-to (keys `co/inside/…`) (admin's

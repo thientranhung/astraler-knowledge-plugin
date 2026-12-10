@@ -99,7 +99,7 @@ of `open` rows in `questions.md` and of open points past their due date in `open
 4. If the project's knowledge has nothing, call `search_knowledge` with `scope: "company"` on the
    `astraler-knowledge` server and label the result "from Astraler's company knowledge", not as a project
    fact. If the tool is not available, the server is not signed in: say so in the answer, once, with how:
-   `/mcp` → `astraler-knowledge` → Authenticate with the team key.
+   `/mcp` → `astraler-knowledge` → Authenticate, then sign in with your `@astraler.com` email.
 5. Nothing in either: say the knowledge does not have it, and add a row to `knowledge/questions.md` with
    today's date, the asker, channel `session`, and why it could not be answered.
 

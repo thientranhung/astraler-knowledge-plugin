@@ -28,8 +28,8 @@ Call `list_documents` (no scope) on the `astraler-knowledge` server. Keep the re
 
 - Works: say it in one line ("connected to Astraler knowledge, N documents").
 - Tool missing, or the call is refused: the server is not signed in. Say how, once:
-  `/mcp` → `astraler-knowledge` → Authenticate, with the team key from the knowledge admin. Never ask for
-  the key in the chat. Then carry on: a project's `knowledge/` can be built without the connection, but
+  `/mcp` → `astraler-knowledge` → Authenticate, then sign in with your `@astraler.com` email (a one-time code is sent to it). An address outside
+  `@astraler.com` is refused: the knowledge admin adds it. Never ask for the code in the chat. Then carry on: a project's `knowledge/` can be built without the connection, but
   the slug cannot be checked (say that it is still to do, and that running this skill again does it).
 - Another error: say what the server said; never present it as "no documents".
 
@@ -94,5 +94,5 @@ already in Astraler knowledge.
 
 - Nothing is published here. Publishing is `/astra-knowledge-project push`, then the knowledge admin.
 - Never edit a source document, and never overwrite an existing `knowledge/`.
-- The team key is the knowledge admin's to give; it never goes into the chat or a file.
+- Sign-in is by `@astraler.com` email (Cloudflare Access); the emailed code never goes into the chat or a file.
 - Never touch Spark's production `kb/`; test with a fake project.

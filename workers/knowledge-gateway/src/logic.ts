@@ -149,7 +149,7 @@ export function parseConfluence(text: string): ConfluenceRef | null {
   return m ? { page_id: m[1], version: m[2], url: m[3] ?? '' } : null;
 }
 /** What a client does with such a part. Short: it is repeated in results; the full rule is in the server instructions. */
-export const CONFLUENCE_RULE = 'Confluence is the source of truth; this knowledge base is an index and can lag. Before answering from a part with confluence_page_id, read that page\'s current version number with the Atlassian MCP tool getConfluenceContent (contentId = confluence_page_id, cloudId = the host of its url). Same as confluence_version: answer from here. Newer: read the page on Confluence and answer from it, noting "knowledge base lags: indexed vX, Confluence vY". Not found or no permission: say so, do not answer from the indexed copy. No Atlassian tool: answer from here, warn it may be out of date, give the url.';
+export const CONFLUENCE_RULE = 'Confluence is the source of truth; this knowledge base is an index and can lag. Before answering from a part with confluence_page_id, read that page\'s current version number with your Atlassian tool that reads a Confluence page (getConfluenceContent, or what your connector calls it; page id = confluence_page_id, site = the host of its url). Same as confluence_version: answer from here. Newer: read the page on Confluence and answer from it, noting "knowledge base lags: indexed vX, Confluence vY". Not found or no permission: say so, do not answer from the indexed copy. No Atlassian tool: answer from here, warn it may be out of date, give the url.';
 export function confluenceLine(c: ConfluenceRef): string {
   return `confluence_page_id ${c.page_id} · confluence_version ${c.version}${c.url ? ` · url ${c.url}` : ''}`;
 }

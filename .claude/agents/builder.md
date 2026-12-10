@@ -183,7 +183,7 @@ là cái gật của anh.
   instructions, mô tả tool, và một dòng trong kết quả (cho claude.ai, Claude desktop không có skill); skill search có
   bước kiểm qua Atlassian MCP `getConfluenceContent` (cloudId = host của url). Đo trước khi làm: 60/60 kết quả tìm
   thật có khối đầu, nên không cần Worker tải thêm item. Chưa đo: dòng Source dài hơn có đổi độ tìm trúng không.
-  Worker deploy `7c01e18f` (bản trước `3ac1056c`); tag `astraler-knowledge--v0.8.0`.
+  Worker deploy `2d474684` (luật gọi tool Atlassian theo khả năng, không ghi cứng tên; trước đó `7c01e18f`, `3ac1056c`); tag `astraler-knowledge--v0.8.0`.
   Chưa thử trọn vẹn cho tới khi phiên Spark nạp lô đầu (PRD 1613987887, Market 1614086228, Coin Pricing 1612939330).
   Chờ anh xác nhận (phiên Spark nhắn, chưa làm): `refreshTokenTTL` 1 năm cho OAuthProvider; họ đã tự đổi
   `session_duration` của app Access "Astraler Knowledge sign-in" lên 8760h.

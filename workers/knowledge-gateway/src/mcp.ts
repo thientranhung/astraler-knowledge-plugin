@@ -2,8 +2,8 @@
 // AI Search namespace.
 import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import {
-  allInstances, clampK, confluenceLine, CONFLUENCE_RULE, parseConfluence, searchOptions, diversify, docOf, instanceOfKey, instanceScope, mergeChunks, parseHeader, parseRoutes, partsOf,
-  scopePrefix, snippet, targets, type Chunk, type Route, type SearchArgs, type Target,
+  allInstances, clampK, confluenceLine, CONFLUENCE_RULE, firstHeading, htmlToMarkdown, isUrl, parseConfluence, parseWeb, searchOptions, titleOfUrl, webOfKey, diversify, docOf, instanceOfKey, instanceScope, mergeChunks, parseHeader, parseRoutes, partsOf,
+  scopePrefix, snippet, targets, type Chunk, type ConfluenceRef, type Route, type SearchArgs, type Target, type Web,
 } from './logic';
 
 // The AI Search binding types are only in workers-types/experimental; these are the parts this Worker uses.
@@ -28,16 +28,17 @@ export interface Env {
   INSTANCE: string;
   INSTANCES?: string; // comma list allowed for the hidden `_instance` argument (eval only)
   ROUTES?: string;    // key prefix → instance, e.g. "co/inside/=kb-inside"
+  WEB?: string;       // website instances: "<project scope>=<instance>=<address prefix>", e.g. "spark=kb-spark-web=https://spark-docs.astraler.com/"
 }
 
 // Everything a call needs about instances, built per request. (Before 2026-11-25 the eval override lived in a
 // module variable; requests interleave at every await in one isolate, so one call could read another's instance.)
-interface Ctx { env: Env; def: string; routes: Route[]; only?: string }
+interface Ctx { env: Env; def: string; routes: Route[]; webs: Web[]; only?: string; calls: { left: number } }
 
 function ctxOf(env: Env, a: Record<string, unknown> = {}): Ctx {
   const allowed = (env.INSTANCES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   const only = a._instance && allowed.includes(String(a._instance)) ? String(a._instance) : undefined;
-  return { env, def: env.INSTANCE || 'kb-mobile', routes: parseRoutes(env.ROUTES), only };
+  return { env, def: env.INSTANCE || 'kb-mobile', routes: parseRoutes(env.ROUTES), webs: parseWeb(env.WEB), only, calls: { left: LIST_CALLS } };
 }
 
 const inst = (c: Ctx, name: string) => c.env.AI_SEARCH.get(name);
@@ -45,18 +46,21 @@ const inst = (c: Ctx, name: string) => c.env.AI_SEARCH.get(name);
  * prefix ROUTES does not list is still found. An eval's `_instance` pins every call to one instance. */
 async function where(c: Ctx, key: string): Promise<string> {
   if (c.only) return c.only;
+  if (isUrl(key)) return webOfKey(key, c.webs)?.instance ?? c.def;
   const first = instanceOfKey(key, c.routes, c.def);
   const doc = docOf(key);
-  const folder = doc.replace(/\.md$/, '') + '/';
-  for (const name of [first, ...allInstances(c.routes, c.def).filter((n) => n !== first)]) {
-    const items = await allItems(c, name).catch(() => [] as ItemInfo[]);
+  const base = doc.replace(/\.md$/, ''), folder = base + '/';
+  for (const name of [first, ...allInstances(c.routes, c.def).filter((n) => n !== first)]) {   // website instances hold only addresses
+    const { items } = await listItems(c, name, base).catch(() => ({ items: [] as ItemInfo[] }));
     if (items.some((it) => it.key === key || it.key === doc || it.key.startsWith(folder))) return name;
   }
   return first;
 }
 async function plan(c: Ctx, a: { scope?: string; file_path?: string }): Promise<Target[]> {
+  if (!c.only && a.file_path && isUrl(a.file_path)) return targets(a, c.routes, c.def, c.webs);
   if (!c.only && a.file_path) return [{ instance: await where(c, a.file_path), prefix: null }];
-  if (!c.only) return targets(a, c.routes, c.def);
+  if (!c.only) return targets(a, c.routes, c.def, c.webs);
+  if (c.webs.some((w) => w.instance === c.only)) return [{ instance: c.only, prefix: null, web: true }];
   return [{ instance: c.only, prefix: instanceScope(a.scope, c.routes) ? null : scopePrefix(a.scope) ?? null }];
 }
 
@@ -68,19 +72,29 @@ export async function safeEqual(a: string, b: string): Promise<boolean> {
   return d === 0 && a.length === b.length;
 }
 
-// ---------- items: listed once a minute per isolate, per instance ----------
-const cache = new Map<string, { at: number; items: ItemInfo[] }>();
-async function allItems(c: Ctx, name: string): Promise<ItemInfo[]> {
-  const hit = cache.get(name);
-  if (hit && Date.now() - hit.at < 60_000) return hit.items;
+// ---------- items ----------
+// The Items API gives 50 items a page and a Worker invocation may make about 50 subrequests, so nothing here lists a
+// whole instance to find one key: kb-mobile passed 2,500 items in December 2026 and get_section, get_document and
+// list_documents all failed with "Too many subrequests". A lookup asks for the keys that contain a string (`search`);
+// one call may spend LIST_CALLS list requests in all, and a listing that runs out says it is incomplete.
+const LIST_CALLS = 40;
+const cache = new Map<string, { at: number; items: ItemInfo[]; total: number }>();
+async function listItems(c: Ctx, name: string, search = ''): Promise<{ items: ItemInfo[]; total: number }> {
+  const ck = `${name}\n${search}`;
+  const hit = cache.get(ck);
+  if (hit && Date.now() - hit.at < 60_000) return hit;
   const items: ItemInfo[] = [];
-  for (let page = 1; page <= 200; page++) {
-    const r = await inst(c, name).items.list({ page, per_page: 50 });
+  let total = 0, complete = false;
+  for (let page = 1; c.calls.left > 0; page++) {
+    c.calls.left--;
+    const r = await inst(c, name).items.list({ page, per_page: 50, ...(search ? { search } : {}) });
     items.push(...r.result);
-    if (r.result.length < 50) break;
+    total = r.result_info?.total_count ?? items.length;
+    if (r.result.length < 50) { complete = true; break; }
   }
-  cache.set(name, { at: Date.now(), items });
-  return items;
+  const out = { at: Date.now(), items, total: complete ? items.length : Math.max(total, items.length + 1) };
+  if (complete) cache.set(ck, out);
+  return out;
 }
 
 async function readItem(c: Ctx, name: string, it: ItemInfo): Promise<string> {
@@ -97,7 +111,7 @@ async function searchKnowledge(c: Ctx, a: SearchArgs) {
   // An instance that fails (not created yet, an outage) drops out; the call fails only when every one does.
   const tgs = await plan(c, a);
   const settled = await Promise.allSettled(tgs.map(async (tg) => {
-    const r = await inst(c, tg.instance).search({ messages: [{ role: 'user', content: q }], ai_search_options: searchOptions(a, k, tg.prefix) });
+    const r = await inst(c, tg.instance).search({ messages: [{ role: 'user', content: q }], ai_search_options: searchOptions(a, k, tg.prefix, tg.web) });
     return r.chunks ?? [];
   }));
   const lists = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
@@ -114,9 +128,10 @@ function formatResults(results: Chunk[], took: number, missing: string[] = []): 
   if (!results.length) return `0 results (${took}ms). Try other words, a wider scope, or list_documents.${note}`;
   let fromConfluence = false;
   const lines = results.map((c, i) => {
-    const h = parseHeader(c.text);
     const m = c.item.metadata ?? {};
-    const cf = parseConfluence(c.text);
+    // A page of a documentation site has no header block: its title comes from the address, its section from the chunk.
+    const h = isUrl(c.item.key) ? { title: titleOfUrl(c.item.key), section: firstHeading(c.text), label: '' } : parseHeader(c.text);
+    const cf = isUrl(c.item.key) ? confluenceOfMeta(m) : parseConfluence(c.text);
     if (cf) fromConfluence = true;
     return `${i + 1}. ${h.title}${h.section ? ' › ' + h.section : ''}\n   id ${c.item.key} · document ${docOf(c.item.key)} · score ${c.score.toFixed(3)}` +
       `${m.version ? ` · v${m.version}` : ''}${m.status ? ` · ${m.status}` : ''}${cf ? `\n   ${confluenceLine(cf)}` : ''}\n   ${snippet(c.text)}`;
@@ -126,8 +141,22 @@ function formatResults(results: Chunk[], took: number, missing: string[] = []): 
 
 async function getSection(c: Ctx, id: string): Promise<string | null> {
   const name = await where(c, id);
-  const it = (await allItems(c, name)).find((x) => x.key === id);
-  return it ? withConfluence(await readItem(c, name, it)) : null;
+  const it = (await listItems(c, name, id)).items.find((x) => x.key === id);
+  if (!it) return null;
+  return isUrl(id) ? webPage(it, await readItem(c, name, it)) : withConfluence(await readItem(c, name, it));
+}
+
+/** The Confluence page a website page says it mirrors, from its <meta> tags (item metadata). */
+export function confluenceOfMeta(m: Record<string, unknown>): ConfluenceRef | null {
+  const id = String(m.confluence_page_id ?? '').trim();
+  return /^\d+$/.test(id) ? { page_id: id, version: String(m.confluence_version ?? '').trim() || '?', url: String(m.confluence_url ?? '').trim() } : null;
+}
+// A page of a documentation site, with the head a part has: where it is from, its version and status.
+function webPage(it: ItemInfo, text: string): string {
+  const m = it.metadata ?? {};
+  const cf = confluenceOfMeta(m);
+  const head = `# ${titleOfUrl(it.key)}\n\n> Source: ${it.key}${m.version ? ` · v${m.version}` : ''}${m.status ? ` · ${m.status}` : ''}\n\n`;
+  return head + htmlToMarkdown(text).replace(/^# .*\n+/, '').trimEnd() + (cf ? `\n\n---\n${confluenceLine(cf)}\n(${CONFLUENCE_RULE})` : '') + '\n';
 }
 
 // A section or document taken from a Confluence page ends with the page reference and what to do with it.
@@ -137,8 +166,9 @@ export function withConfluence(text: string): string {
 }
 
 async function getDocument(c: Ctx, filePath: string): Promise<string | null> {
+  if (isUrl(filePath)) return getSection(c, filePath);   // a page is one item
   const name = await where(c, docOf(filePath));
-  const items = await allItems(c, name);
+  const { items } = await listItems(c, name, docOf(filePath).replace(/\.md$/, ''));
   const byKey = new Map(items.map((x) => [x.key, x]));
   const keys = partsOf(docOf(filePath), [...byKey.keys()]);
   if (!keys.length) return null;
@@ -151,9 +181,18 @@ async function listDocuments(c: Ctx, scope?: string): Promise<string> {
   const tgs = await plan(c, { scope });
   const p = tgs[0]?.prefix ?? undefined;   // every target of one scope filters on the same folder
   const docs = new Map<string, { parts: number; meta: Record<string, unknown> }>();
-  const settled = await Promise.allSettled(tgs.map(async (tg) => (await allItems(c, tg.instance)).filter((it) => !tg.prefix || it.key.startsWith(tg.prefix))));
-  const listed = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
-  if (!listed.length) throw (settled[0] as PromiseRejectedResult).reason;
+  // One instance after another, so the list requests of one call stay under the budget.
+  const listed: ItemInfo[][] = [];
+  const short: string[] = [];
+  let failure: unknown;
+  for (const tg of tgs) {
+    try {
+      const r = await listItems(c, tg.instance, tg.prefix ?? '');
+      listed.push(r.items.filter((it) => !tg.prefix || it.key.startsWith(tg.prefix)));
+      if (r.items.length < r.total) short.push(`${tg.instance}: ${r.items.length} of ${r.total} items read`);
+    } catch (e) { failure = e; }
+  }
+  if (!listed.length) throw failure;
   for (const it of listed.flat()) {
     const d = docOf(it.key);
     const e = docs.get(d) ?? { parts: 0, meta: it.metadata ?? {} };
@@ -165,10 +204,10 @@ async function listDocuments(c: Ctx, scope?: string): Promise<string> {
     is_latest: e.meta.is_latest ?? null, platform: e.meta.platform ?? null,
     doc_date: typeof e.meta.doc_date === 'number' ? new Date(e.meta.doc_date).toISOString().slice(0, 10) : e.meta.doc_date ?? null,
   }));
-  return `${rows.length} documents${p ? ` under ${p}` : scope && instanceScope(scope, c.routes) ? ` in ${scope}` : ''}. The map of the knowledge base is _map.md (get_document "_map.md").\n\n` + JSON.stringify(rows, null, 2);
+  return `${rows.length} documents${p ? ` under ${p}` : scope && instanceScope(scope, c.routes) ? ` in ${scope}` : ''}. The map of the knowledge base is _map.md (get_document "_map.md").${short.length ? `\nIncomplete list (${short.join('; ')}): narrow the scope to a project or a folder to see the rest.` : ''}\n\n` + JSON.stringify(rows, null, 2);
 }
 
-const SCOPE_DESC = "Where to search: 'company' (co/: playbooks, CPO standards, glossary, and the internal how-to), 'inside' (Astraler's internal how-to only: using Jira and Confluence, co/inside/), a project slug such as 'spark' (prj/spark/), or a folder such as 'co/pm/growth/'. Omit to search everything.";
+const SCOPE_DESC = "Where to search: 'company' (co/: playbooks, CPO standards, glossary, and the internal how-to), 'inside' (Astraler's internal how-to only: using Jira and Confluence, co/inside/), a project slug such as 'spark' (the project's knowledge under prj/spark/ and, when it has one, its documentation site), or a folder such as 'co/pm/growth/'. Omit to search everything.";
 const MCP_TOOLS = [
   {
     name: 'search_knowledge',
@@ -187,7 +226,7 @@ const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
-  { name: 'get_section', description: 'Full text of one section by id (the `id` of a search_knowledge result). A section taken from a Confluence page ends with confluence_page_id, confluence_version (the page version that was indexed) and url: check the page\'s current version before answering from it.',
+  { name: 'get_section', description: 'Full text of one section by id (the `id` of a search_knowledge result; for a page of a project\'s documentation site the id is the page address and the whole page is returned). A section taken from a Confluence page ends with confluence_page_id, confluence_version (the page version that was indexed) and url: check the page\'s current version before answering from it.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }, annotations: { readOnlyHint: true } },
   { name: 'get_document', description: 'Full text of one document, every part in order, by file_path (the `document` of a result, or from list_documents). A document taken from a Confluence page ends with confluence_page_id, confluence_version and url: check the page\'s current version before answering from it.',
     inputSchema: { type: 'object', properties: { file_path: { type: 'string' } }, required: ['file_path'] }, annotations: { readOnlyHint: true } },
@@ -198,7 +237,7 @@ const MCP_TOOLS = [
 const SERVER_INFO = {
   name: 'astra-knowledge',
   title: 'Astraler knowledge',
-  version: '0.4.0',
+  version: '0.5.0',
   description: "Astraler's knowledge base for building and running mobile apps: company playbooks, the CPO's PRD, bet and experiment standards, analytics and Amplitude guides, growth playbooks, the internal how-to for Jira and Confluence, and each mobile project's documents. English only.",
   websiteUrl: 'https://knowledge.astraler.com',
 };

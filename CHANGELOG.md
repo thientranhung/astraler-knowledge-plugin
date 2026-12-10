@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.0 · 2026-12-10
+
+A project's documentation website can be indexed as it is, with no batches (admin's decision, 2026-12-10). Spark is
+the first: instance `kb-spark-web` reads the English pages of its docs portal every 6 hours.
+
+- Worker `astra-knowledge` (server version 0.5.0): a new var `WEB` (`spark=kb-spark-web=https://spark-docs.astraler.com/`)
+  adds a website instance to its project's scope and to an unscoped search; `company`, `inside` and folder scopes do
+  not reach it. A website instance gets no `is_latest` filter and no key-folder filter. A result from it has the
+  page address as `id` and `document`, a title made from the address, the heading the chunk opens with as its
+  section, and the site's `version` and `status` from the page's `<meta>` tags. `confluence_page_id`,
+  `confluence_version` and `confluence_url` meta tags give the same Confluence line and rule as 0.8.0.
+  `get_section` and `get_document` take the address and return the page's `<article>` as markdown (AI Search stores
+  the raw HTML; `htmlToMarkdown` in `logic.ts` reads minified pages that leave out closing tags).
+- Worker fix, found on the way: `get_section`, `get_document` and `list_documents` failed on `kb-mobile` with
+  "Too many subrequests" since it passed 2,500 items (2,699 on 2026-12-10): they listed the whole instance, 50
+  items a request, to find one key. A lookup now asks the Items API for the keys that contain the wanted string;
+  `list_documents` reads at most 40 pages a call and says when its list is incomplete. Search was not affected.
+- `/astra-knowledge-search`: results whose id is a page address. `/astra-knowledge-ingest`: what a website instance
+  is and that it needs no batch.
+- Known: a content selector (`article`, `.theme-doc-markdown`) made every page fail with
+  `markdown_conversion_empty` on this site, so `kb-spark-web` indexes whole pages; whether navigation text hurts
+  retrieval is not measured. Chunks of a website page carry no title or section label of their own. Scores of the
+  two kinds of instance are merged as they come; not measured. `confluence.py` (0.8.0) has not been used on a
+  real batch.
+
 ## 0.8.0 · 2026-12-10
 
 Confluence is the source of truth; Astraler knowledge is an index and can lag (admin's decision, 2026-12-10). A part

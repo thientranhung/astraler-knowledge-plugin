@@ -188,4 +188,21 @@ là cái gật của anh.
   Chờ anh xác nhận (phiên Spark nhắn, chưa làm): `refreshTokenTTL` 1 năm cho OAuthProvider; họ đã tự đổi
   `session_duration` của app Access "Astraler Knowledge sign-in" lên 8760h.
 
+- 0.9.0 (2026-12-10, phiên Spark đề xuất, anh "ok em, anh cho phép"): Spark chuyển sang nguồn Website của AI Search.
+  Instance `kb-spark-web` (namespace astraler, cấu hình retrieval chép từ kb-mobile, score_threshold 0, cache 6 giờ,
+  sync 6 giờ, sitemap `/docs/sitemap.xml`, loại `vi/search/category`, KHÔNG selector, 5 trường meta:
+  confluence_page_id, confluence_version, confluence_url, version, status). 71 trang. Access: app
+  "Spark docs /docs (team + AI Search crawler)" (`5264fbdb-783c-4318-8dfe-f9339bbb477d`, policy team + policy service
+  token `2a582df7-65d3-47b7-bc4f-bb974a0a5ae1`), service token `ai-search-crawler-spark-docs`
+  (`1decb22c-22b4-4c73-a2fc-1db26d974b7e`, HẾT HẠN 2027-12-10: hết hạn thì crawl dừng im lặng), app
+  "Spark docs robots.txt" (`a158a172-0e02-4ca7-8cf1-88db1bed4802`, bypass, chỉ /robots.txt). Khoá bí mật của token chỉ
+  nằm trong cấu hình instance; cần sửa `source_params` thì phải gửi lại cả header (tạo token mới). Bài học: bước tạo
+  instance đòi robots.txt cho phép (lỗi `forbidden_robots_txt`, `forbidden_sitemap`; "Allow: /docs/" + "Disallow: /"
+  không qua, phải "Allow: /"); selector làm mọi trang lỗi `markdown_conversion_empty` (HTML của Portal nén, bỏ thẻ
+  đóng); item web tải về là HTML thô. Worker var `WEB`; server 0.5.0; deploy `3ea1c5b0` (trước đó `2d474684`).
+  Sửa lỗi có sẵn: get_section/get_document/list_documents hỏng trên kb-mobile ("Too many subrequests") từ khi kho
+  vượt 2.500 item; nay tra theo `search` của Items API.
+  CHƯA làm, chờ anh gật lần hai: xoá `prj/spark/` trên kb-mobile (157 tài liệu). Chờ anh quyết: "quét ngay" từ CI của
+  Portal (cần token Cloudflare trong CI); `refreshTokenTTL` 1 năm.
+
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

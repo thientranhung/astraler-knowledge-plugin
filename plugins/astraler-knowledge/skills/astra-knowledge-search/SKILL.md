@@ -99,6 +99,12 @@ Leave out a part that has nothing. For every fact say what the result itself car
 A number marked provisional stays provisional. Two sources that disagree: show both, say they disagree, do
 not pick. An open point: name who decides.
 
+A project can also have its documentation site indexed as it is (a website instance: the site is re-read every few
+hours, nothing is uploaded). Searching with the project's slug covers both. A result from the site has the page
+address as its `id` and `document` (`https://…`), the site's docs version and the page's status; `get_section` or
+`get_document` with that address returns the whole page. Cite it as the page title with its address. Such a page
+may carry the Confluence line too: the check below applies.
+
 The key of a project result says what it is: `prj/<slug>/kn/…` is a knowledge card or a ledger (decisions,
 open points, answers), checked against the sources by the project's owner; `prj/<slug>/src/…` is a source
 document as written. Prefer `kn/` results. When an answer rests on a `src/` result alone, say it comes

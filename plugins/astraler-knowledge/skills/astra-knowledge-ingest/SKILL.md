@@ -41,6 +41,16 @@ Tokens are read inside the command (`CF_TOKEN=$(npx wrangler auth token | tail -
 `ASTRALER_KNOWLEDGE_KEY`, the older `ASTRA_KNOWLEDGE_KEY`, or the Keychain item `astra-knowledge-api-key`) and
 never printed or pasted into chat.
 
+## A website instance needs no batch
+
+A project whose documentation is a website can be indexed straight from it: an AI Search instance with the
+*website* source reads the sitemap on a schedule, so there is no manifest, no `prepare.py` and no upload for those
+pages. The Worker var `WEB` (`<project scope>=<instance>=<address prefix>`) adds the instance to the project's scope.
+Creating one is the admin's job (it needs the site's `robots.txt` to allow crawling, a sitemap, and, behind
+Cloudflare Access, a service token sent as headers). Up to five `<meta name="…">` tags per page become metadata;
+`confluence_page_id`, `confluence_version`, `confluence_url`, `version` and `status` are the ones the Worker reads.
+Spark's docs portal is the first (`kb-spark-web`, 2026-12-10). Everything below is for uploaded batches.
+
 ## A batch: prepare → approve → upload → eval
 
 1. **Originals.** The admin puts originals in `sources/<batch>/` and says which file is the main one, which ones

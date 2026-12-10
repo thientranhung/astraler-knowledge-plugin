@@ -9,6 +9,8 @@ every skill keep the name `astraler-knowledge`.
 **astraler-knowledge**: the Claude Code plugin for **Astraler knowledge**, the company's one knowledge base
 (Cloudflare AI Search, namespace `astraler`, instance `kb-mobile`, served by the MCP Worker `astra-knowledge` at
 `https://knowledge.astraler.com/mcp`). It can be installed into any project folder, not only mobile ones.
+Since 2026-12-10 an instance may also index a project's documentation website directly (`kb-spark-web`: Spark's docs
+portal); the Worker var `WEB` adds it to the project's scope.
 
 It does three jobs, after a first run of `/astra-knowledge-init` (sign-in check; for a project owner, the
 slug and the `knowledge/` folder):

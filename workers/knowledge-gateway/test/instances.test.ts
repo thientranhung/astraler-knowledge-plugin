@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allInstances, instanceOfKey, instanceScope, mergeChunks, parseRoutes, targets, type Chunk } from '../src/logic';
+import { allInstances, buildFilters, firstHeading, instanceOfKey, instanceScope, mergeChunks, parseRoutes, parseWeb, snippet, targets, titleOfUrl, type Chunk } from '../src/logic';
 import { mcpHandle, type Env } from '../src/mcp';
 
 const routes = parseRoutes('co/jira/=kb-inside, co/confluence=kb-inside');
@@ -164,5 +164,119 @@ describe('parts taken from a Confluence page', () => {
     const d = (await call(e, 'get_document', { file_path: 'prj/demo/src/guide.md' })).result.content[0].text as string;
     expect(d).toContain('confluence_page_id 4242 · confluence_version 7');
     expect((await call(e, 'get_section', { id: 'prj/demo/kn/cards/limits.md' })).result.content[0].text).toBe(head(''));
+  });
+});
+
+describe('a website instance (a project documentation site)', () => {
+  const SITE = 'https://docs.example.com/';
+  const webs = parseWeb(`demo=kb-demo-web=${SITE}`);
+  const page = `${SITE}docs/app/limits-and-plans/`;
+  it('parses WEB and ignores what is not an https address', () => {
+    expect(webs).toEqual([{ scope: 'demo', instance: 'kb-demo-web', prefix: SITE }]);
+    expect(parseWeb('a=b, x=y=ftp://z, =i=https://q/')).toEqual([]);
+    expect(parseWeb(undefined)).toEqual([]);
+  });
+  it('adds the site to its project scope and to an unscoped search, and to nothing else', () => {
+    const t = (a: { scope?: string; file_path?: string }) => targets(a, routes, 'kb-mobile', webs);
+    expect(t({ scope: 'demo' })).toEqual([{ instance: 'kb-mobile', prefix: 'prj/demo/' }, { instance: 'kb-demo-web', prefix: null, web: true }]);
+    expect(t({ scope: 'spark' })).toEqual([{ instance: 'kb-mobile', prefix: 'prj/spark/' }]);
+    expect(t({ scope: 'prj/demo/kn/' })).toEqual([{ instance: 'kb-mobile', prefix: 'prj/demo/kn/' }]);
+    expect(t({ scope: 'company' }).some((x) => x.web)).toBe(false);
+    expect(t({ scope: 'inside' })).toEqual([{ instance: 'kb-inside', prefix: null }]);
+    expect(t({}).at(-1)).toEqual({ instance: 'kb-demo-web', prefix: null, web: true });
+    expect(t({ file_path: page })).toEqual([{ instance: 'kb-demo-web', prefix: null, web: true }]);
+    expect(t({ file_path: 'https://other.example.com/x/' })).toEqual([]);
+  });
+  it('sends no is_latest and no key folder to a website instance', () => {
+    expect(buildFilters({ scope: 'demo' }, null, true)).toEqual({});
+    expect(buildFilters({ file_path: page }, null, true)).toEqual({ folder: page });
+    expect(buildFilters({ scope: 'demo' }, 'prj/demo/')).toHaveProperty('is_latest', true);
+  });
+  it('makes a title from an address and drops heading anchors', () => {
+    expect(titleOfUrl(page)).toBe('Limits and plans');
+    expect(titleOfUrl('https://docs.example.com/')).toBe('Docs.example.com');
+    expect(firstHeading('\n### 3\\.4 Plans[\u200b](#34-plans "Direct link to 3.4 Plans")\n\nbody')).toBe('3.4 Plans');
+    expect(firstHeading('the end of a section\n### 3.5 Next\n\nbody')).toBe('');
+    expect(snippet('#### Plans[\u200b](#plans "Direct link to Plans")\n\nTwo plans exist.')).toBe('#### Plans Two plans exist.');
+  });
+
+  const body = '### 2. Limits[\u200b](#limits "Direct link to 2. Limits")\n\nThe limit is 12 items.';
+  function env(meta: Record<string, unknown>) {
+    const seen: { instance: string; filters: unknown }[] = [];
+    const AI_SEARCH = { get: (name: string) => ({
+      async search(o: any) {
+        seen.push({ instance: name, filters: o.ai_search_options.retrieval.filters });
+        return { chunks: name === 'kb-demo-web' ? [{ id: 'c1', score: 0.8, text: body, item: { key: page, metadata: meta } }] : [] };
+      },
+      items: { async list() { return { result: name === 'kb-demo-web' ? [{ id: 'i1', key: page, metadata: meta }] : [] }; }, get: () => ({ download: async () => ({ body: new Response(body).body! }) }) },
+    }) };
+    return { env: { AI_SEARCH, INSTANCE: 'kb-mobile', WEB: `demo=kb-demo-web=${SITE}` } as unknown as Env, seen };
+  }
+  const cfMeta = { version: '4.2.0', status: 'final', confluence_page_id: '4242', confluence_version: '7', confluence_url: 'https://s.example/wiki/spaces/D/pages/4242' };
+  it('search prints the page address as id, and the Confluence line from the page meta tags', async () => {
+    const { env: e, seen } = env(cfMeta);
+    const text = (await call(e, 'search_knowledge', { q: 'limit', scope: 'demo' })).result.content[0].text as string;
+    expect(seen).toEqual([{ instance: 'kb-mobile', filters: expect.objectContaining({ is_latest: true }) }, { instance: 'kb-demo-web', filters: {} }]);
+    expect(text).toContain(`1. Limits and plans › 2. Limits\n   id ${page} · document ${page} · score 0.800 · v4.2.0 · final\n   confluence_page_id 4242 · confluence_version 7 · url https://s.example/wiki/spaces/D/pages/4242\n   ### 2. Limits The limit is 12 items.`);
+    expect(text).toContain('Confluence is the source of truth');
+  });
+  it('a page without the Confluence tags has no Confluence line', async () => {
+    const text = (await call(env({ version: '4.2.0', status: 'draft' }).env, 'search_knowledge', { q: 'limit', scope: 'demo' })).result.content[0].text as string;
+    expect(text).not.toContain('onfluence');
+  });
+  it('get_section and get_document return the page with a head and the Confluence reference', async () => {
+    const { env: e } = env(cfMeta);
+    const s = (await call(e, 'get_section', { id: page })).result.content[0].text as string;
+    expect(s.startsWith(`# Limits and plans\n\n> Source: ${page} · v4.2.0 · final\n\n### 2. Limits`)).toBe(true);
+    expect(s).toContain('\n---\nconfluence_page_id 4242 · confluence_version 7 · url ');
+    expect((await call(e, 'get_document', { file_path: page })).result.content[0].text).toBe(s);
+    expect((await call(e, 'get_section', { id: 'https://other.example.com/x/' })).result.isError).toBe(true);
+  });
+  it('list_documents with the project scope lists the pages', async () => {
+    const text = (await call(env(cfMeta).env, 'list_documents', { scope: 'demo' })).result.content[0].text as string;
+    expect(text).toContain(`"file_path": "${page}"`);
+  });
+});
+
+describe('a large instance (kb-mobile passed 2,500 items)', () => {
+  function big(n: number) {
+    const keys = Array.from({ length: n }, (_, i) => `prj/big/src/doc-${String(i).padStart(4, '0')}.md`).concat(['co/x/guide/01-a.md', 'co/x/guide/02-b.md', 'co/x/guideline.md']);
+    const lists: (string | undefined)[] = [];
+    const AI_SEARCH = { get: () => ({
+      async search() { return { chunks: [] }; },
+      items: {
+        async list(o: { page?: number; per_page?: number; search?: string } = {}) {
+          lists.push(o.search);
+          const hit = keys.filter((k) => !o.search || k.includes(o.search));
+          const page = o.page ?? 1, pp = o.per_page ?? 50;
+          return { result: hit.slice((page - 1) * pp, page * pp).map((key) => ({ id: key, key })), result_info: { total_count: hit.length } };
+        },
+        get: (id: string) => ({ download: async () => ({ body: new Response(`text of ${id}`).body! }) }),
+      },
+    }) };
+    return { env: { AI_SEARCH, INSTANCE: `kb-big-${n}` } as unknown as Env, lists };
+  }
+  it('get_section asks for the one key', async () => {
+    const { env, lists } = big(3000);
+    const r = await call(env, 'get_section', { id: 'prj/big/src/doc-2999.md' });
+    expect(r.result.content[0].text).toBe('text of prj/big/src/doc-2999.md');
+    expect(lists.length).toBeLessThanOrEqual(3);
+    expect(lists.every((s) => s && s.startsWith('prj/big/src/doc-2999'))).toBe(true);
+  });
+  it('get_document asks for the document and keeps a sibling out', async () => {
+    const { env, lists } = big(3001);
+    const text = (await call(env, 'get_document', { file_path: 'co/x/guide.md' })).result.content[0].text as string;
+    expect(text.startsWith('co/x/guide.md: 2 part(s)')).toBe(true);
+    expect(text).not.toContain('guideline');
+    expect(lists.length).toBeLessThanOrEqual(3);
+  });
+  it('list_documents stops at its budget and says the list is incomplete', async () => {
+    const { env, lists } = big(3002);
+    const text = (await call(env, 'list_documents', {})).result.content[0].text as string;
+    expect(lists.length).toBe(40);
+    expect(text).toContain('Incomplete list (kb-big-3002: 2000 of 3005 items read)');
+    const scoped = (await call(big(3003).env, 'list_documents', { scope: 'co/x/' })).result.content[0].text as string;
+    expect(scoped.startsWith('2 documents under co/x/.')).toBe(true);
+    expect(scoped).not.toContain('Incomplete');
   });
 });

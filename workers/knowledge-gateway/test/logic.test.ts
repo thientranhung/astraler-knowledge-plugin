@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseConfluence, confluenceLine, buildFilters, clampK, searchOptions, diversify, docOf, folderRange, parseHeader, partsOf, scopePrefix, snippet, type Chunk } from '../src/logic';
+import { htmlToMarkdown, parseConfluence, confluenceLine, buildFilters, clampK, searchOptions, diversify, docOf, folderRange, parseHeader, partsOf, scopePrefix, snippet, type Chunk } from '../src/logic';
 
 describe('keys and documents', () => {
   it('maps parts to their document and single files to themselves', () => {
@@ -81,5 +81,35 @@ describe('Confluence reference in the head block', () => {
   it('is null for a part that is not from Confluence, even when its text mentions the pattern', () => {
     expect(parseConfluence(`${head}\n\n## Scope\ntext`)).toBeNull();
     expect(parseConfluence('# T\n\n> Source: repo · Owner: \n\nSee Confluence: page_id=1 version=2 in the body')).toBeNull();
+  });
+});
+
+describe('htmlToMarkdown (a stored website page)', () => {
+  const html = '<!doctype html><html lang=en><head><title>T</title><style>p{color:red}</style></head><body><nav><a href=/x>Menu item</a></nav>' +
+    '<main><article><div class="theme-doc-markdown markdown"><header><h1>Limits and plans</h1></header>' +
+    '<p>The <strong>limit</strong> is 12&nbsp;items &amp; no more. See <a href="https://ex.example/a">the rule</a> and <a href=/docs/other/>another page</a>.</p>' +
+    '<h2 class=anchor id=plans>2. Plans<a href=#plans class=hash-link aria-label="Direct link to 2. Plans" title="Direct link to 2. Plans">\u200b</a></h2>' +
+    '<ul><li>Weekly</li><li><p>Monthly, <code>plan_m</code></p></li></ul>' +
+    '<table><thead><tr><th>Plan</th><th>Items</th></tr></thead><tbody><tr><td>Weekly</td><td>12</td></tr><tr><td>A|B</td><td>30</td></tr></tbody></table>' +
+    '<pre><code>line 1\nline &lt;2&gt;</code></pre><svg><path d="M1 1"/></svg><button>Copy</button></div>' +
+    '<nav class=pagination-nav><a href=/next>Next page</a></nav></article></main><footer>Footer text</footer><script>var a = "<p>x</p>"</script></body></html>';
+  const md = htmlToMarkdown(html);
+  it('keeps the article as markdown', () => {
+    expect(md).toBe([
+      '# Limits and plans', '', 'The **limit** is 12 items & no more. See [the rule](https://ex.example/a) and another page.', '',
+      '## 2. Plans', '', '- Weekly', '- Monthly, `plan_m`', '',
+      '| Plan | Items |', '| --- | --- |', '| Weekly | 12 |', '| A\\|B | 30 |', '',
+      '```', 'line 1', 'line <2>', '```', '',
+    ].join('\n'));
+  });
+  it('drops navigation, footer, scripts, styles and buttons', () => {
+    for (const gone of ['Menu item', 'Next page', 'Footer text', 'var a', 'color:red', 'Copy', 'Direct link']) expect(md).not.toContain(gone);
+  });
+  it('returns text that is not HTML unchanged', () => {
+    expect(htmlToMarkdown('# Title\n\nA < B and <b> is a tag name.')).toBe('# Title\n\nA < B and <b> is a tag name.');
+  });
+  it('reads a minified page that leaves out closing tags', () => {
+    const min = '<html><body><article><h1>T</h1><p>First<p>Second<ul><li>One<li>Two</ul><table><thead><tr><th>ID<th>Rule<tbody><tr><td>R-1<td><p>Twelve items<p>No more<tr><td>R-2<td>Thirty</table><p>After</article></body></html>';
+    expect(htmlToMarkdown(min)).toBe(['# T', '', 'First', '', 'Second', '', '- One', '- Two', '', '| ID | Rule |', '| --- | --- |', '| R-1 | Twelve items No more |', '| R-2 | Thirty |', '', 'After', ''].join('\n'));
   });
 });

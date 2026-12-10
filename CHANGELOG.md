@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.8.0 · 2026-12-10
+
+Confluence is the source of truth; Astraler knowledge is an index and can lag (admin's decision, 2026-12-10). A part
+taken from a Confluence page now says which page and which page version it was indexed from, and readers check it.
+
+- New `ingest/scripts/confluence.py`: puts one Confluence page into a batch from the saved answer of the Atlassian MCP
+  tool `getConfluenceContent` (full, markdown). Page id, title, body and version come from that one file. It writes
+  the source and the manifest row (`version` = the Confluence version number, new optional columns
+  `confluence_page_id`, `source_url`). REST with an API token is not built.
+- `prepare.py`: a row with `confluence_page_id` gets `· Confluence: page_id=… version=… url=…` at the end of the
+  `> Source:` line of every part. Other rows produce the same parts as before. No change to the instance's
+  custom metadata (all five fields are in use; changing them re-indexes the instance).
+- Worker `astra-knowledge` (server version 0.4.0): `search_knowledge` prints `confluence_page_id`,
+  `confluence_version` and `url` under such a result; `get_section` and `get_document` end with the same line. The
+  rule (compare with the page's current version through the Atlassian MCP; newer on Confluence: answer from
+  Confluence and say the knowledge base lags; page gone or no permission: say so; no Atlassian tool: warn and give
+  the url) is in the server instructions, the tool descriptions and, once, in any answer that holds such a part,
+  so clients without this plugin (claude.ai, Claude desktop) follow it too.
+- `/astra-knowledge-search`: the same check as a step. `/astra-knowledge-ingest`: how a Confluence page comes in.
+- Not measured: whether the longer `> Source:` line changes retrieval. Not tried end to end until the first batch
+  with Confluence pages is uploaded.
+
 ## 0.7.1 · 2026-12-10
 
 People sign in to Astraler knowledge with their `@astraler.com` email instead of the shared team key (admin's

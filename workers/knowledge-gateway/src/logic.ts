@@ -140,6 +140,20 @@ export function parseHeader(text: string): Header {
   return cut < 0 ? { title: h1, section: '', label } : { title: h1.slice(0, cut), section: h1.slice(cut + 3), label };
 }
 
+/** A part taken from a Confluence page names it in its `> Source:` line (prepare.py, common.confluence_ref):
+ *  `… · Confluence: page_id=123 version=7 url=https://…`. The version is the page version that was indexed. */
+export interface ConfluenceRef { page_id: string; version: string; url: string }
+export function parseConfluence(text: string): ConfluenceRef | null {
+  const line = text.split('\n').find((l) => l.startsWith('> Source:') && l.includes('Confluence: page_id='));
+  const m = line?.match(/Confluence: page_id=(\d+) version=(\S+)(?: url=(\S+))?/);
+  return m ? { page_id: m[1], version: m[2], url: m[3] ?? '' } : null;
+}
+/** What a client does with such a part. Short: it is repeated in results; the full rule is in the server instructions. */
+export const CONFLUENCE_RULE = 'Confluence is the source of truth; this knowledge base is an index and can lag. Before answering from a part with confluence_page_id, read that page\'s current version number with the Atlassian MCP tool getConfluenceContent (contentId = confluence_page_id, cloudId = the host of its url). Same as confluence_version: answer from here. Newer: read the page on Confluence and answer from it, noting "knowledge base lags: indexed vX, Confluence vY". Not found or no permission: say so, do not answer from the indexed copy. No Atlassian tool: answer from here, warn it may be out of date, give the url.';
+export function confluenceLine(c: ConfluenceRef): string {
+  return `confluence_page_id ${c.page_id} · confluence_version ${c.version}${c.url ? ` · url ${c.url}` : ''}`;
+}
+
 export interface Chunk { id: string; score: number; text: string; item: { key: string; metadata?: Record<string, unknown>; timestamp?: number } }
 
 /** Keep at most `perDoc` chunks from one document, so one long document cannot fill every slot. */

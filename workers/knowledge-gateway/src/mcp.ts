@@ -2,7 +2,7 @@
 // AI Search namespace.
 import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import {
-  allInstances, clampK, searchOptions, diversify, docOf, instanceOfKey, instanceScope, mergeChunks, parseHeader, parseRoutes, partsOf,
+  allInstances, clampK, confluenceLine, CONFLUENCE_RULE, parseConfluence, searchOptions, diversify, docOf, instanceOfKey, instanceScope, mergeChunks, parseHeader, parseRoutes, partsOf,
   scopePrefix, snippet, targets, type Chunk, type Route, type SearchArgs, type Target,
 } from './logic';
 
@@ -112,19 +112,28 @@ async function searchKnowledge(c: Ctx, a: SearchArgs) {
 function formatResults(results: Chunk[], took: number, missing: string[] = []): string {
   const note = missing.length ? `\n\n(Not searched: ${missing.join(', ')} did not answer. Results may be missing.)` : '';
   if (!results.length) return `0 results (${took}ms). Try other words, a wider scope, or list_documents.${note}`;
+  let fromConfluence = false;
   const lines = results.map((c, i) => {
     const h = parseHeader(c.text);
     const m = c.item.metadata ?? {};
+    const cf = parseConfluence(c.text);
+    if (cf) fromConfluence = true;
     return `${i + 1}. ${h.title}${h.section ? ' › ' + h.section : ''}\n   id ${c.item.key} · document ${docOf(c.item.key)} · score ${c.score.toFixed(3)}` +
-      `${m.version ? ` · v${m.version}` : ''}${m.status ? ` · ${m.status}` : ''}\n   ${snippet(c.text)}`;
+      `${m.version ? ` · v${m.version}` : ''}${m.status ? ` · ${m.status}` : ''}${cf ? `\n   ${confluenceLine(cf)}` : ''}\n   ${snippet(c.text)}`;
   });
-  return `${results.length} results (${took}ms)\n\n${lines.join('\n\n')}${note}`;
+  return `${results.length} results (${took}ms)\n\n${lines.join('\n\n')}${note}${fromConfluence ? `\n\n(${CONFLUENCE_RULE})` : ''}`;
 }
 
 async function getSection(c: Ctx, id: string): Promise<string | null> {
   const name = await where(c, id);
   const it = (await allItems(c, name)).find((x) => x.key === id);
-  return it ? readItem(c, name, it) : null;
+  return it ? withConfluence(await readItem(c, name, it)) : null;
+}
+
+// A section or document taken from a Confluence page ends with the page reference and what to do with it.
+export function withConfluence(text: string): string {
+  const cf = parseConfluence(text);
+  return cf ? `${text.trimEnd()}\n\n---\n${confluenceLine(cf)}\n(${CONFLUENCE_RULE})\n` : text;
 }
 
 async function getDocument(c: Ctx, filePath: string): Promise<string | null> {
@@ -135,7 +144,7 @@ async function getDocument(c: Ctx, filePath: string): Promise<string | null> {
   if (!keys.length) return null;
   const texts = await Promise.all(keys.slice(0, 40).map((k) => readItem(c, name, byKey.get(k)!)));
   const more = keys.length > 40 ? `\n\n(${keys.length - 40} more parts not shown)` : '';
-  return `${docOf(filePath)}: ${keys.length} part(s)\n\n` + texts.join('\n\n---\n\n') + more;
+  return withConfluence(`${docOf(filePath)}: ${keys.length} part(s)\n\n` + texts.join('\n\n---\n\n') + more);
 }
 
 async function listDocuments(c: Ctx, scope?: string): Promise<string> {
@@ -163,7 +172,7 @@ const SCOPE_DESC = "Where to search: 'company' (co/: playbooks, CPO standards, g
 const MCP_TOOLS = [
   {
     name: 'search_knowledge',
-    description: "Search Astraler knowledge: company playbooks and best practice for building and running mobile apps (product strategy, CPO PRD and bets standards, analytics and Amplitude guides, growth), Astraler's internal how-to (how the team uses Jira and Confluence), and each mobile project's documents. English only: translate the question into English first. Returns the best sections, at most two per document; read one with get_section, or the whole document with get_document.",
+    description: "Search Astraler knowledge: company playbooks and best practice for building and running mobile apps (product strategy, CPO PRD and bets standards, analytics and Amplitude guides, growth), Astraler's internal how-to (how the team uses Jira and Confluence), and each mobile project's documents. English only: translate the question into English first. Returns the best sections, at most two per document; read one with get_section, or the whole document with get_document. A result with confluence_page_id comes from a Confluence page, which is the source of truth: before answering from it, compare confluence_version with the page's current version (Atlassian MCP getConfluenceContent) and answer from Confluence when it is newer.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -178,9 +187,9 @@ const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
-  { name: 'get_section', description: 'Full text of one section by id (the `id` of a search_knowledge result).',
+  { name: 'get_section', description: 'Full text of one section by id (the `id` of a search_knowledge result). A section taken from a Confluence page ends with confluence_page_id, confluence_version (the page version that was indexed) and url: check the page\'s current version before answering from it.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }, annotations: { readOnlyHint: true } },
-  { name: 'get_document', description: 'Full text of one document, every part in order, by file_path (the `document` of a result, or from list_documents).',
+  { name: 'get_document', description: 'Full text of one document, every part in order, by file_path (the `document` of a result, or from list_documents). A document taken from a Confluence page ends with confluence_page_id, confluence_version and url: check the page\'s current version before answering from it.',
     inputSchema: { type: 'object', properties: { file_path: { type: 'string' } }, required: ['file_path'] }, annotations: { readOnlyHint: true } },
   { name: 'list_documents', description: 'List documents with version, status and date. Optional scope as in search_knowledge.',
     inputSchema: { type: 'object', properties: { scope: { type: 'string', description: SCOPE_DESC } } }, annotations: { readOnlyHint: true } },
@@ -189,7 +198,7 @@ const MCP_TOOLS = [
 const SERVER_INFO = {
   name: 'astra-knowledge',
   title: 'Astraler knowledge',
-  version: '0.3.0',
+  version: '0.4.0',
   description: "Astraler's knowledge base for building and running mobile apps: company playbooks, the CPO's PRD, bet and experiment standards, analytics and Amplitude guides, growth playbooks, the internal how-to for Jira and Confluence, and each mobile project's documents. English only.",
   websiteUrl: 'https://knowledge.astraler.com',
 };
@@ -200,7 +209,8 @@ How to use it:
 - search_knowledge first. Narrow with scope: 'company' for playbooks and standards, 'inside' for the internal Jira and Confluence how-to, a project slug such as 'spark' for that project. The knowledge base is English: translate the question into English before calling search_knowledge, keeping product names, screen names, event names, abbreviations and ids as written (MP, SoV, B1). Do not also search the untranslated wording; when results are thin, rephrase in English. Answer in the asker's language.
 - A result is one section. To read it whole use get_section with its id; for a process or a summary of a whole document, use get_document with its document path.
 - list_documents (or get_document "_map.md") shows what the knowledge base holds.
-- Answer from what the documents say, and cite each fact as document title, section and version. If the knowledge base has nothing on it, say so rather than answering from general knowledge.`;
+- Answer from what the documents say, and cite each fact as document title, section and version. If the knowledge base has nothing on it, say so rather than answering from general knowledge.
+- Confluence is the source of truth for anything taken from it; this knowledge base is an index and can lag. A result, section or document with confluence_page_id shows confluence_version (the page version that was indexed) and url. Before answering from it, once per page: call the Atlassian MCP tool getConfluenceContent with contentId = confluence_page_id and cloudId = the host of the url, and read metadata.version.number. Equal: answer from the knowledge base and cite it. Confluence is newer: read the page there (detail "full", content_format "markdown"), answer from it, and note "knowledge base lags: indexed vX, Confluence vY". The page is not found or you have no permission: say so and do not answer from the indexed copy. No Atlassian tool in this session: answer from the knowledge base, warn that it may be out of date, and give the url.`;
 
 export type RpcReq = { jsonrpc: '2.0'; id?: string | number | null; method: string; params?: any };
 const rpcOk = (id: RpcReq['id'], result: unknown) => ({ jsonrpc: '2.0', id: id ?? null, result });

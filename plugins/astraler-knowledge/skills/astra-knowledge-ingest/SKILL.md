@@ -45,6 +45,18 @@ never printed or pasted into chat.
 
 1. **Originals.** The admin puts originals in `sources/<batch>/` and says which file is the main one, which ones
    are superseded, and the batch language.
+   - **A Confluence page** comes in through the Atlassian MCP, one page at a time. Call `getConfluenceContent`
+     (`cloudId`: the site host, `contentId`: the page id, `detail: "full"`, `content_format: "markdown"`) and
+     **save its answer to a JSON file with a tool, exactly as it came**. Never retype the page: a retyped page can
+     change a number. A session that cannot save a tool answer to a file stops here and says so. Then
+     `uv run --with pyyaml python3 <scripts>/confluence.py <batch> --response <file.json> --key <key> --status <draft|review|final>`
+     (optional `--platform`, `--loai`, `--owner`). It writes `sources/<batch>/confluence/<page id>.md` and the
+     page's manifest row with `version` = the Confluence version number, `confluence_page_id` and `source_url`;
+     `tom_tat` stays for you to write. `prepare.py` puts the page id, that version and the url on the `> Source:`
+     line of every part, and the Worker shows them in results, so a reader can check the page is still at that
+     version (`/astra-knowledge-search` does). Running it again with a newer answer replaces the row and clears
+     the summary. Fetching by REST with an API token is not built. Not measured yet: whether the longer
+     `> Source:` line changes retrieval.
 2. **Manifest.** Fill `batches/<batch>/manifest.csv` from the template: one row per document.
    - **`key`:** `co/…` for company knowledge, `prj/<slug>/…` for a project. This plugin fixes only
      `prj/<slug>/kn/…` (knowledge cards and ledgers) and `prj/<slug>/src/…` (source documents). Any finer tree

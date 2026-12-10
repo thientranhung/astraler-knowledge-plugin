@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFilters, clampK, searchOptions, diversify, docOf, folderRange, parseHeader, partsOf, scopePrefix, snippet, type Chunk } from '../src/logic';
+import { parseConfluence, confluenceLine, buildFilters, clampK, searchOptions, diversify, docOf, folderRange, parseHeader, partsOf, scopePrefix, snippet, type Chunk } from '../src/logic';
 
 describe('keys and documents', () => {
   it('maps parts to their document and single files to themselves', () => {
@@ -65,5 +65,21 @@ describe('searchOptions', () => {
   it('maps mode to retrieval_type', () => {
     expect((searchOptions({ mode: 'semantic' }, 8) as any).retrieval.retrieval_type).toBe('vector');
     expect((searchOptions({ mode: 'keyword' }, 20) as any).retrieval).toMatchObject({ retrieval_type: 'keyword', max_num_results: 50 });
+  });
+});
+
+describe('Confluence reference in the head block', () => {
+  const head = '# Example Guide — Scope\n\n> **Confluence page · Project Demo · v7 · final · 2026-03-04 · part 2/3**\n> Source: Confluence · Owner: An';
+  it('reads page id, indexed version and url', () => {
+    const cf = parseConfluence(`${head} · Confluence: page_id=4242 version=7 url=https://s.example/wiki/pages/viewpage.action?pageId=4242\n\n## Scope\ntext`);
+    expect(cf).toEqual({ page_id: '4242', version: '7', url: 'https://s.example/wiki/pages/viewpage.action?pageId=4242' });
+    expect(confluenceLine(cf!)).toBe('confluence_page_id 4242 · confluence_version 7 · url https://s.example/wiki/pages/viewpage.action?pageId=4242');
+  });
+  it('works without a url', () => {
+    expect(parseConfluence(`${head} · Confluence: page_id=4242 version=7\n\nbody`)).toEqual({ page_id: '4242', version: '7', url: '' });
+  });
+  it('is null for a part that is not from Confluence, even when its text mentions the pattern', () => {
+    expect(parseConfluence(`${head}\n\n## Scope\ntext`)).toBeNull();
+    expect(parseConfluence('# T\n\n> Source: repo · Owner: \n\nSee Confluence: page_id=1 version=2 in the body')).toBeNull();
   });
 });

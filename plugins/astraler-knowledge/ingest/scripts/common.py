@@ -47,6 +47,17 @@ def brief_instance(root: Path, default: str = "kb-mobile") -> str:
 PIN = re.compile(r"^(#{1,6} .*?)[ \t]*\{#[^}\s]+\}[ \t]*$")
 
 
+def confluence_ref(row: dict) -> str:
+    """The tail of a part's `> Source:` line for a document taken from a Confluence page: the page id, the page
+    version that was indexed, and its address. The Worker reads it back (logic.ts, parseConfluence) so a client can
+    compare the indexed version with the page today. Empty for a row without `confluence_page_id`."""
+    pid = (row.get("confluence_page_id") or "").strip()
+    if not pid:
+        return ""
+    url = (row.get("source_url") or "").strip()
+    return f" · Confluence: page_id={pid} version={str(row.get('version', '')).strip()}" + (f" url={url}" if url else "")
+
+
 def strip_heading_pins(text: str) -> str:
     """Drop `{#id}` anchor pins at the end of Markdown headings, outside code fences.
 

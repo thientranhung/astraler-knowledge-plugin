@@ -104,6 +104,28 @@ open points, answers), checked against the sources by the project's owner; `prj/
 document as written. Prefer `kn/` results. When an answer rests on a `src/` result alone, say it comes
 straight from the source document and was not checked against the rest of the project's knowledge.
 
+### A result that comes from Confluence: check it is current
+
+Confluence is the source of truth; Astraler knowledge is an index of it and can lag. A result taken from a
+Confluence page shows `confluence_page_id`, `confluence_version` (the page version that was indexed) and `url`
+under its title; `get_section` and `get_document` show the same line at the end. Before answering from such a
+result, once per page id in an answer:
+
+1. Call `getConfluenceContent` on whichever Atlassian MCP server the session has (`cloudId`: the host of the
+   `url`, `contentId`: the `confluence_page_id`; no `detail`: the default summary is enough) and read
+   `metadata.version.number`.
+2. **Same number:** answer from Astraler knowledge and cite it as usual.
+3. **Confluence is newer:** read the page there (`detail: "full"`, `content_format: "markdown"`; for a long page,
+   `detail: "outline"` first, then the part the question is about). Answer from the page as it is now, cite the
+   page and its version, and add one line: "Astraler knowledge lags: indexed v<X>, Confluence v<Y>".
+4. **The page is not found, or the call is refused for lack of permission:** say which, and do not answer from
+   the indexed copy: a deleted page is no longer a source.
+5. **No Atlassian tool in the session, or it is not signed in:** answer from Astraler knowledge, say the answer
+   was not checked against Confluence and may be out of date, and give the `url`.
+
+Compare with the number in `confluence_version`, not with a version written in the page title. Never write to
+Confluence from this skill.
+
 ## 4. Nothing found
 
 - **Project question, nothing in the project's knowledge:** say so plainly. If the working folder has

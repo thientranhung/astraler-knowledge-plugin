@@ -130,3 +130,39 @@ describe('the Worker across instances', () => {
     for (const cl of calls) expect(cl.instance).toBe(JSON.stringify(cl.folder).includes('prj/odd/') ? 'kb-inside' : 'kb-mobile');
   });
 });
+
+describe('parts taken from a Confluence page', () => {
+  const head = (extra: string) => `# Guide — Scope\n\n> **Confluence page · Project Demo · v7 · final**\n> Source: Confluence · Owner: An${extra}\n\n## Scope\nThe limit is 12 items.`;
+  const ref = ' · Confluence: page_id=4242 version=7 url=https://s.example/wiki/pages/viewpage.action?pageId=4242';
+  let n = 0;
+  function env(texts: Record<string, string>): Env {
+    const keys = Object.keys(texts);
+    const AI_SEARCH = { get: () => ({
+      async search() { return { chunks: keys.map((key, i) => ({ id: key, score: 0.9 - i / 10, text: texts[key], item: { key, metadata: { version: '7' } } })) }; },
+      items: { async list() { return { result: keys.map((key) => ({ id: key, key })) }; }, get: (id: string) => ({ download: async () => ({ body: new Response(texts[id]).body! }) }) },
+    }) };
+    return { AI_SEARCH, INSTANCE: `kb-cf-${++n}` } as unknown as Env;   // a name of its own: the item list is cached per instance
+  }
+  it('search shows the page id, the indexed version, the url and the rule, once', async () => {
+    const r = await call(env({ 'prj/demo/src/guide/01-scope.md': head(ref), 'prj/demo/kn/cards/limits.md': head('') }), 'search_knowledge', { q: 'limit' });
+    const text = r.result.content[0].text as string;
+    expect(text).toContain('\n   confluence_page_id 4242 · confluence_version 7 · url https://s.example/wiki/pages/viewpage.action?pageId=4242\n');
+    expect(text.match(/\n   confluence_page_id /g)!.length).toBe(1);   // only the result that has one
+    expect(text.match(/Confluence is the source of truth/g)!.length).toBe(1);
+  });
+  it('search without such a part prints exactly as before', async () => {
+    const r = await call(env({ 'prj/demo/kn/cards/limits.md': head('') }), 'search_knowledge', { q: 'limit' });
+    const text = r.result.content[0].text as string;
+    expect(text).not.toContain('onfluence_');
+    expect(text).toMatch(/^1 results \(\d+ms\)\n\n1\. Guide › Scope\n   id prj\/demo\/kn\/cards\/limits\.md · document prj\/demo\/kn\/cards\/limits\.md · score 0\.900 · v7\n   ## Scope The limit is 12 items\.$/);
+  });
+  it('get_section and get_document end with the reference; other text is returned unchanged', async () => {
+    const e = env({ 'prj/demo/src/guide/01-scope.md': head(ref), 'prj/demo/kn/cards/limits.md': head('') });
+    const s = (await call(e, 'get_section', { id: 'prj/demo/src/guide/01-scope.md' })).result.content[0].text as string;
+    expect(s.startsWith(head(ref))).toBe(true);
+    expect(s).toContain('\n---\nconfluence_page_id 4242 · confluence_version 7 · url ');
+    const d = (await call(e, 'get_document', { file_path: 'prj/demo/src/guide.md' })).result.content[0].text as string;
+    expect(d).toContain('confluence_page_id 4242 · confluence_version 7');
+    expect((await call(e, 'get_section', { id: 'prj/demo/kn/cards/limits.md' })).result.content[0].text).toBe(head(''));
+  });
+});

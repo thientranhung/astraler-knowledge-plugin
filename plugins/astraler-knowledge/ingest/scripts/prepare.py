@@ -25,7 +25,7 @@ import tiktoken
 ENC = tiktoken.get_encoding("cl100k_base")  # AI Search đếm token bằng cl100k_base
 BUDGET = 900        # token mỗi file, kể cả khối đầu: dưới chunk 1024 → mỗi file ≈ một chunk
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import brief_instance, clean_source, knowledge_root, looks_vietnamese, lost_lines, strip_heading_pins  # noqa: E402
+from common import brief_instance, clean_source, confluence_ref, knowledge_root, looks_vietnamese, lost_lines, strip_heading_pins  # noqa: E402
 
 ROOT = knowledge_root()                             # thư mục dữ liệu của người giữ kho (có brief.yaml)
 CONTENT = ROOT.parent                               # thư mục cha (file_goc tính từ đây, ví dụ ai-search/sources/…)
@@ -146,7 +146,7 @@ def header(r: dict, part: str, i: int, n: int) -> str:
              f"> **{r['loai']} · {who} · v{r['version']} · {r['status']} · {r['doc_date']}{pos}**"]
     if i == 1:
         lines.append(f"> Summary: {r['tom_tat']}")
-    lines.append(f"> Source: {r['nguon']} · Owner: {r['owner']}")
+    lines.append(f"> Source: {r['nguon']} · Owner: {r['owner']}" + confluence_ref(r))
     return "\n".join(lines) + "\n\n"
 
 

@@ -175,4 +175,17 @@ là cái gật của anh.
   Anh cho phát hành (2026-12-10): tag `astraler-knowledge--v0.7.1`. Anh cần quyết: đổi `API_KEY` và thu hồi grant cũ
   (khoá team và grant `astraler` vẫn vào được `/mcp` mà không qua Access).
 
+- 0.8.0 (2026-12-10, phiên Spark chuyển lời, anh "cho phép"): Confluence là nguồn đúng, kho là chỉ mục có thể chậm.
+  `ingest/scripts/confluence.py` đưa một trang Confluence vào lô từ câu trả lời `getConfluenceContent` đã lưu (không gõ
+  lại; REST bằng token chưa làm); manifest thêm cột tuỳ chọn `confluence_page_id`, `source_url`; `prepare.py` ghi
+  `· Confluence: page_id=… version=… url=…` vào dòng `> Source:` của mọi part (không đụng 5 trường custom_metadata);
+  Worker (server 0.4.0) in `confluence_page_id`, `confluence_version`, `url` trong kết quả và ghi luật kiểm version vào
+  instructions, mô tả tool, và một dòng trong kết quả (cho claude.ai, Claude desktop không có skill); skill search có
+  bước kiểm qua Atlassian MCP `getConfluenceContent` (cloudId = host của url). Đo trước khi làm: 60/60 kết quả tìm
+  thật có khối đầu, nên không cần Worker tải thêm item. Chưa đo: dòng Source dài hơn có đổi độ tìm trúng không.
+  Worker deploy `7c01e18f` (bản trước `3ac1056c`); tag `astraler-knowledge--v0.8.0`.
+  Chưa thử trọn vẹn cho tới khi phiên Spark nạp lô đầu (PRD 1613987887, Market 1614086228, Coin Pricing 1612939330).
+  Chờ anh xác nhận (phiên Spark nhắn, chưa làm): `refreshTokenTTL` 1 năm cho OAuthProvider; họ đã tự đổi
+  `session_duration` của app Access "Astraler Knowledge sign-in" lên 8760h.
+
 Cập nhật mục này mỗi khi xong hay mở thêm một việc.

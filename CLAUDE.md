@@ -51,7 +51,7 @@ plugins/astraler-knowledge/
   project/scripts/knowledge.py      THE canonical copy from 2026-11-14 (section hashes are computed here only)
   project/template/                 the master template for a project's knowledge/
   project/tests/
-  ingest/scripts/                   common.py, prepare.py, upload.py, eval.py, eval41.py
+  ingest/scripts/                   common.py, prepare.py, confluence.py, upload.py, eval.py, eval41.py
 docs/CONTRACT.md                    what this plugin reads from a document (the seam with astra-document)
 docs/history/                       design proposals moved from astra-mobile-method (superseded; kept as history)
 workers/knowledge-gateway/          the MCP Worker `astra-knowledge` (knowledge.astraler.com/mcp); vitest + tsc

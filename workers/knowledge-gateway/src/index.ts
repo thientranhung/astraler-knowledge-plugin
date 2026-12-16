@@ -8,9 +8,14 @@
 import { OAuthProvider, AuthorizationError, CimdFetchError, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { mcpHandle, rpcErr, safeEqual, type Env, type RpcReq } from './mcp';
 import { accessIdentity } from './access';
+import { qdrantNamespace, type QdrantEnv } from './qdrant';
 export { mcpHandle, type Env } from './mcp';
 
-async function mcpRequest(env: Env, req: Request): Promise<Response> {
+// With SCOPES set, the tools read Voyage + Qdrant (qdrant.ts) instead of AI Search; removing SCOPES switches back.
+const withStore = (env: Env & QdrantEnv): Env => (env.SCOPES ? { ...env, AI_SEARCH: qdrantNamespace(env, env.AI_SEARCH as any) as any } : env);
+
+async function mcpRequest(env0: Env, req: Request): Promise<Response> {
+  const env = withStore(env0);
   if (req.method !== 'POST') return new Response(null, { status: 405 });
   let body: RpcReq | RpcReq[];
   try { body = await req.json(); } catch { return Response.json(rpcErr(null, -32700, 'parse error'), { status: 400 }); }

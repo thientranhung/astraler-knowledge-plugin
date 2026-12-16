@@ -111,7 +111,7 @@ async function searchKnowledge(c: Ctx, a: SearchArgs) {
   // An instance that fails (not created yet, an outage) drops out; the call fails only when every one does.
   const tgs = await plan(c, a);
   const settled = await Promise.allSettled(tgs.map(async (tg) => {
-    const r = await inst(c, tg.instance).search({ messages: [{ role: 'user', content: q }], ai_search_options: searchOptions(a, tg.web && a.file_path ? 17 : k, tg.prefix, tg.web) });
+    const r = await inst(c, tg.instance).search({ messages: [{ role: 'user', content: q }], ai_search_options: { ...searchOptions(a, tg.web && a.file_path ? 17 : k, tg.prefix, tg.web), ...(tg.web && a.file_path ? { page: a.file_path } : {}) } });
     return r.chunks ?? [];
   }));
   const lists = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));

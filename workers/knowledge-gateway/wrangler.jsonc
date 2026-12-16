@@ -22,7 +22,12 @@
     "ROUTES": "co/inside/=kb-inside",
     // website instances (AI Search crawls a documentation site): "<project scope>=<instance>=<address prefix>". kb-spark-web: Spark's
     // docs portal, English pages under /docs/, re-crawled every 6 hours through an Access service token (2026-12-10)
-    "WEB": "spark=kb-spark-web=https://spark-docs.astraler.com/"
+    "WEB": "spark=kb-spark-web=https://spark-docs.astraler.com/",
+    // Search and reading come from Voyage + Qdrant (src/qdrant.ts) since 2026-12-16 (anh Thiện approved): instance → scope in the
+    // index. Remove SCOPES and deploy to go back to AI Search. Secrets: VOYAGE_API_KEY, QDRANT_READ_KEY (read-only).
+    "SCOPES": "kb-mobile=company,kb-inside=inside,kb-spark-web=spark",
+    "LEGACY_PROJECTS": "inception", // not loaded in Qdrant yet: still read from AI Search
+    "QDRANT_URL": "https://kb-index.astraler.com"
   },
   "ai_search_namespaces": [{ "binding": "AI_SEARCH", "namespace": "astraler" }],
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "d713ca4954c0400a9dc85a00a9b197f2" }],

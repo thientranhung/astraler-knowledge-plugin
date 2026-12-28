@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0 · 2026-12-28
+
+The Team PM Confluence space is in Astraler knowledge, and searches run on Voyage + Qdrant (the address and the tools
+are the same, nothing to change on the user's side).
+
+- `/astra-knowledge-search`: two new scopes. `team-pm` (`co/team-pm/`): the Product Management team's current SOPs,
+  standards, playbooks and plans, also part of `company`. `team-pm-records` (`co/team-pm-records/`): its weekly reports,
+  sprint plans and archived pages, returned only when that scope is named.
+- The older copies of 20 playbooks under `co/pm/` were replaced by the Team PM pages. A saved `co/pm/...` key of one of
+  them no longer resolves; search again to get the new one.
+- Worker `astra-knowledge` (server version 0.5.1): a route can be marked `separate` to stay out of broad searches; a
+  document whose indexed copy is old is marked OUT OF DATE; a used-up search allowance is reported as such.
+- `prepare.py`: a heading is no longer cut off from the table that follows it.
+- Known gap: `/astra-knowledge-ingest` still describes loading into Cloudflare AI Search.
+
 ## 0.9.0 · 2026-12-10
 
 A project's documentation website can be indexed as it is, with no batches (admin's decision, 2026-12-10). Spark is

@@ -70,12 +70,15 @@ export function buildFilters(a: SearchArgs, prefix?: string | null, web = false)
 // under co/inside/…. ROUTES (a Worker var) sends key prefixes to an instance: "co/inside/=kb-inside"; any other
 // key belongs to the default instance (INSTANCE).
 
-export interface Route { prefix: string; instance: string }
+// A third field, "co/team-pm-records/=kb-team-pm-records=separate", keeps an instance out of broad searches (2026-12-28):
+// 'company', a parent folder and no scope skip it; its own scope name ('team-pm-records'), a folder inside it and a file_path reach it.
+
+export interface Route { prefix: string; instance: string; separate?: true }
 
 export function parseRoutes(s?: string): Route[] {
   return (s ?? '').split(',').map((x) => x.trim()).filter(Boolean).flatMap((x) => {
-    const [p, i] = x.split('=').map((y) => y.trim());
-    return p && i ? [{ prefix: p.endsWith('/') ? p : p + '/', instance: i }] : [];
+    const [p, i, flag] = x.split('=').map((y) => y.trim());
+    return p && i ? [{ prefix: p.endsWith('/') ? p : p + '/', instance: i, ...(flag === 'separate' ? { separate: true as const } : {}) }] : [];
   });
 }
 
@@ -171,7 +174,8 @@ export function firstHeading(text: string): string {
  * - a folder inside a routed prefix (co/inside/jira/…): that instance;
  * - a folder that contains routed prefixes ('company' = co/): the default and those instances;
  * - any other folder or project: the default;
- * - no scope: every instance. */
+ * - no scope: every instance.
+ * A `separate` route is reached only by the first three. */
 export function targets(a: { scope?: string; file_path?: string }, routes: Route[], def: string, webs: Web[] = []): Target[] {
   const web = (ws: Web[]): Target[] => [...new Set(ws.map((w) => w.instance))].map((instance) => ({ instance, prefix: null, web: true }));
   if (a.file_path && isUrl(a.file_path)) return web(webs.filter((w) => a.file_path!.startsWith(w.prefix)));
@@ -179,12 +183,13 @@ export function targets(a: { scope?: string; file_path?: string }, routes: Route
   const whole = instanceScope(a.scope, routes);
   if (whole) return [{ instance: whole, prefix: null }];
   const p = scopePrefix(a.scope);
-  if (!p) return [...allInstances(routes, def).map((instance) => ({ instance, prefix: null })), ...web(webs)];
+  const shared = routes.filter((r) => !r.separate);
+  if (!p) return [...allInstances(shared, def).map((instance) => ({ instance, prefix: null })), ...web(webs)];
   const slug = /^prj\/([^/]+)\/$/.exec(p)?.[1];   // a whole project: its uploaded knowledge and its documentation site
   if (slug) return [{ instance: def, prefix: p }, ...web(webs.filter((w) => w.scope === slug))];
   const inside = routes.find((r) => p.startsWith(r.prefix));
   if (inside) return [{ instance: inside.instance, prefix: p }];
-  const under = [...new Set(routes.filter((r) => r.prefix.startsWith(p)).map((r) => r.instance))];
+  const under = [...new Set(shared.filter((r) => r.prefix.startsWith(p)).map((r) => r.instance))];
   return [{ instance: def, prefix: p }, ...under.filter((i) => i !== def).map((instance) => ({ instance, prefix: p }))];
 }
 
@@ -258,3 +263,28 @@ export function clampK(k: unknown, def = 8, max = 30): number {
   const n = Math.floor(Number(k));
   return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : def;
 }
+
+// ---------- index health ----------
+// An item's index status is not the document's own status (draft, final): 'outdated' means the source changed after
+// the item was indexed and the new version did not get in (in December 2026: the account's ingestion quota ran
+// out, so four pages of a documentation site stayed on an old copy and nothing said so); 'error' means indexing failed.
+export const STALE_STATUSES = ['outdated', 'error'];
+export const isStale = (status?: string) => STALE_STATUSES.includes(String(status ?? ''));
+/** The warning a reader gets with an item whose indexed copy is not the current source; '' when the item is fine. */
+export function staleNote(key: string, status?: string, error?: string): string {
+  if (!isStale(status)) return '';
+  const why = String(error ?? '').trim() || 'no reason given';
+  const what = status === 'outdated'
+    ? `OUT OF DATE: the source changed after this copy was indexed, and the new version could not be indexed (${why}). This is the old copy.`
+    : `NOT INDEXED PROPERLY (${why}): this copy may be old or incomplete.`;
+  const where = isUrl(key) ? `Read the current page at ${key}` : 'Ask the knowledge admin for the current version';
+  return `${what} ${where}, and say in your answer that the knowledge base copy is out of date.`;
+}
+
+/** AI Search refuses every search once the account's monthly query allowance is used (error 7069). */
+export const isQuotaError = (e: unknown) => /quota_exceeded/i.test(e instanceof Error ? e.message : String(e));
+export const QUOTA_MESSAGE = 'Search is unavailable: Astraler knowledge has used its monthly search allowance on Cloudflare AI Search ' +
+  '(monthly_query_quota_exceeded). This is not a sign-in problem; reconnecting or retrying will not help, and it stays so until the ' +
+  'allowance resets next month or the admin changes the plan. Reading still works: call list_documents (with a scope such as a project ' +
+  "slug or 'company') to find a document, then get_document with its file_path, or get_section with an id you already have. " +
+  'Tell the user that search is down for this reason.';

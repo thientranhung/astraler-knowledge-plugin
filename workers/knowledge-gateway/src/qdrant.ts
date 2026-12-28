@@ -24,6 +24,7 @@ interface Namespace { get(name: string): Instance }
 interface Point { id: string; score?: number; payload: { key: string; n?: number; section?: string; code?: string | null; text?: string; full?: string; meta?: Record<string, unknown> } }
 
 const MODEL = 'voyage-4-large', DIM = 1024;   // must match sync.py
+const PART_SCOPES = new Set(['company', 'inside', 'team-pm', 'team-pm-records']);   // loaded with sync.py --parts; any other scope is a documentation site
 const CODE = /\b(?:REQ|NFR|AD)-\d+\b/g;
 // Change logs repeat the words of every requirement they touched and crowd out the requirement itself, so they are
 // searched only when the question is about a change.
@@ -117,7 +118,7 @@ export function qdrantNamespace(env: QdrantEnv, legacy?: Namespace): Namespace {
         const folder = String(f.folder?.$gte ?? ''), page = String(o.ai_search_options?.page ?? '');
         if (folder && isLegacy(folder)) return old().search(o);
         if (folder.startsWith('prj/')) return { chunks: [] };   // a project's pages are in its own scope
-        const web = !folder && scope !== 'company' && scope !== 'inside';
+        const web = !folder && !PART_SCOPES.has(scope);
         const must: unknown[] = [{ key: 'scope', match: { value: scope } }];
         if (folder) must.push({ key: 'folders', match: { value: folder } });
         if (page) must.push({ key: 'key', match: { value: page } });

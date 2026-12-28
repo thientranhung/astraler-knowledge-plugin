@@ -58,6 +58,10 @@ def blocks(text: str) -> list[str]:
     return out
 
 
+def _is_heading(block: str) -> bool:
+    return bool(re.fullmatch(r"#{1,6} [^\n]+", block.strip()))
+
+
 def split_table(block: str, budget: int) -> list[str]:
     lines = block.split("\n")
     head, rows = lines[:2], lines[2:]
@@ -116,7 +120,14 @@ def pieces(text: str, budget: int, level: int = 2) -> list[tuple[str, str]]:
                 bs = [b]
             for x in bs:
                 if cur and ntok("\n\n".join(cur + [x])) > budget:
-                    out.append((title, "\n\n".join(cur))); cur = []
+                    # A heading stays with what follows it: left at the end of a part, its table opens the next part
+                    # under another section's name (Team PM batch, 2026-12-28).
+                    carry = []
+                    while cur and _is_heading(cur[-1]):
+                        carry.insert(0, cur.pop())
+                    if cur:
+                        out.append((title, "\n\n".join(cur)))
+                    cur = carry
                 cur.append(x)
         if cur:
             out.append((title, "\n\n".join(cur)))

@@ -17,15 +17,17 @@
     "ACCESS_AUD": "731a40710f9d7b576be85b1ddb4798b0b067c90baed3f21aceeedf14e94f9c28",
     "INSTANCE": "kb-mobile",
     // eval's hidden _instance may name these
-    "INSTANCES": "kb-mobile,kb-inside,kb-spark-web",
+    "INSTANCES": "kb-mobile,kb-inside,kb-spark-web,kb-team-pm,kb-team-pm-records",
     // key prefix → instance; other keys are in INSTANCE. kb-inside: internal Jira and Confluence how-to, every key under co/inside/ (2026-11-25)
-    "ROUTES": "co/inside/=kb-inside",
+    // kb-team-pm: current knowledge of the PM team's Confluence space, part of company; kb-team-pm-records: its weekly reports, sprint
+    // plans and archive, where "separate" keeps them out of company and unscoped searches. Both only in Qdrant (2026-12-28)
+    "ROUTES": "co/inside/=kb-inside,co/team-pm/=kb-team-pm,co/team-pm-records/=kb-team-pm-records=separate",
     // website instances (AI Search crawls a documentation site): "<project scope>=<instance>=<address prefix>". kb-spark-web: Spark's
     // docs portal, English pages under /docs/, re-crawled every 6 hours through an Access service token (2026-12-10)
     "WEB": "spark=kb-spark-web=https://spark-docs.astraler.com/",
     // Search and reading come from Voyage + Qdrant (src/qdrant.ts) since 2026-12-16 (anh Thiện approved): instance → scope in the
     // index. Remove SCOPES and deploy to go back to AI Search. Secrets: VOYAGE_API_KEY, QDRANT_READ_KEY (read-only).
-    "SCOPES": "kb-mobile=company,kb-inside=inside,kb-spark-web=spark",
+    "SCOPES": "kb-mobile=company,kb-inside=inside,kb-spark-web=spark,kb-team-pm=team-pm,kb-team-pm-records=team-pm-records",
     "LEGACY_PROJECTS": "inception", // not loaded in Qdrant yet: still read from AI Search
     "QDRANT_URL": "https://kb-index.astraler.com"
   },

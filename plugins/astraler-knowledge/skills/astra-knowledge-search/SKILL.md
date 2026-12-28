@@ -12,9 +12,13 @@ argument-hint: "<question>"
 > - **Company knowledge** (`scope: "company"`, keys under `co/`): how Astraler works. Standards, playbooks,
 >   frameworks, glossary, and the internal how-to.
 >   - **Internal how-to** (`scope: "inside"`, keys under `co/inside/`): how the team uses Jira
->     and Confluence (workspaces, groups and permissions, boards, page conventions). Kept in its own AI Search
->     instance (`kb-inside`, 2026-11-25); the Worker picks the instance, the tools are the same. Until the admin
->     deploys the Worker that knows it, `inside` reads as a project slug and returns nothing: use `company`.
+>     and Confluence (workspaces, groups and permissions, boards, page conventions). Also part of `company`.
+>   - **Team PM** (`scope: "team-pm"`, keys under `co/team-pm/`): the Product Management team's Confluence space.
+>     SOPs, the PRD and bets standards, analytics and Amplitude guides, growth experiments, customer success, plans
+>     and goals. Also part of `company`; it replaced the older copies under `co/pm/` (2026-12-28).
+>   - **Team PM records** (`scope: "team-pm-records"`, keys under `co/team-pm-records/`): weekly reports, sprint
+>     plans and archived pages. No other scope returns them. They say what was done or believed at the time: give
+>     the date, and never take a current rule from them.
 > - **A project's knowledge** (`scope: "<slug>"`, keys under `prj/<slug>/`): what is true about one project.
 >   Its documents, decisions, open points, the owner's answers.
 >
@@ -35,6 +39,8 @@ Read-only. This skill never adds to or changes Astraler knowledge.
 - **About how to work** (how to write, measure, decide; a standard; a playbook): company knowledge.
 - **About using Jira or Confluence at Astraler** (create a space, a group, a board; page rules): `scope: "inside"`.
   `company` also covers it, at the cost of a second search.
+- **About the PM team's own process, standards or plans:** `scope: "team-pm"`. **What someone on that team did or
+  reported in a given week or sprint:** `scope: "team-pm-records"`.
 - **Both, or unclear** ("how should we measure Lumo's trial?"): ask both. Method from company knowledge, facts
   from the project's knowledge.
 
@@ -64,7 +70,7 @@ asker's language.
 
 | Tool | Arguments | Use |
 |---|---|---|
-| `search_knowledge` | `q` (required); `scope`: `company`, `inside`, a project slug, or a folder such as `co/pm/growth/` (omit to search everything); `file_path` to search inside one document; `k` 1–30, default 8; `include_old_versions` (default: latest only); `mode`: `hybrid`, `semantic` or `keyword` | First call. Returns the best sections, at most two per document |
+| `search_knowledge` | `q` (required); `scope`: `company`, `inside`, `team-pm`, `team-pm-records`, a project slug, or a folder such as `co/team-pm/growth/` (omit to search everything but `team-pm-records`); `file_path` to search inside one document; `k` 1–30, default 8; `include_old_versions` (default: latest only); `mode`: `hybrid`, `semantic` or `keyword` | First call. Returns the best sections, at most two per document |
 | `get_section` | `id` (the `id` of a result) | A snippet is cut off, or the exact wording matters |
 | `get_document` | `file_path` (the `document` of a result) | A process, or a summary of a whole document. `get_document "_map.md"` is the table of contents |
 | `list_documents` | `scope` (optional) | What is indexed, with version, status and date. Do not assume a fixed list |
@@ -99,8 +105,7 @@ Leave out a part that has nothing. For every fact say what the result itself car
 A number marked provisional stays provisional. Two sources that disagree: show both, say they disagree, do
 not pick. An open point: name who decides.
 
-A project can also have its documentation site indexed as it is (a website instance: the site is re-read every few
-hours, nothing is uploaded). Searching with the project's slug covers both. A result from the site has the page
+A project can also have its documentation site indexed as it is (loaded again after each deploy of the site). Searching with the project's slug covers both. A result from the site has the page
 address as its `id` and `document` (`https://…`), the site's docs version and the page's status; `get_section` or
 `get_document` with that address returns the whole page. Cite it as the page title with its address. Such a page
 may carry the Confluence line too: the check below applies.

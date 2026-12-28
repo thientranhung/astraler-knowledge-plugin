@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { allInstances, buildFilters, firstHeading, instanceOfKey, instanceScope, mergeChunks, parseRoutes, parseWeb, snippet, targets, titleOfUrl, type Chunk } from '../src/logic';
 import { mcpHandle, type Env } from '../src/mcp';
+import { isQuotaError, QUOTA_MESSAGE, staleNote } from '../src/logic';
 
 const routes = parseRoutes('co/jira/=kb-inside, co/confluence=kb-inside');
 
@@ -37,6 +38,17 @@ describe('targets', () => {
   it('with no routes behaves as before', () => {
     expect(targets({ scope: 'company' }, [], 'kb-mobile')).toEqual([{ instance: 'kb-mobile', prefix: 'co/' }]);
     expect(targets({ scope: 'inside' }, [], 'kb-mobile')).toEqual([{ instance: 'kb-mobile', prefix: 'prj/inside/' }]);
+  });
+  it('keeps a separate route out of broad searches', () => {
+    const rs = parseRoutes('co/inside/=kb-inside,co/team-pm/=kb-team-pm,co/team-pm-records/=kb-team-pm-records=separate');
+    const s = (a: { scope?: string; file_path?: string }) => targets(a, rs, 'kb-mobile').map((x) => x.instance);
+    expect(s({})).toEqual(['kb-mobile', 'kb-inside', 'kb-team-pm']);
+    expect(s({ scope: 'company' })).toEqual(['kb-mobile', 'kb-inside', 'kb-team-pm']);
+    expect(targets({ scope: 'team-pm-records' }, rs, 'kb-mobile')).toEqual([{ instance: 'kb-team-pm-records', prefix: null }]);
+    expect(s({ file_path: 'co/team-pm-records/archive/jira-101.md' })).toEqual(['kb-team-pm-records']);
+    expect(targets({ scope: 'team-pm' }, rs, 'kb-mobile')).toEqual([{ instance: 'kb-team-pm', prefix: null }]);
+    expect(targets({ scope: 'co/team-pm/sop/' }, rs, 'kb-mobile')).toEqual([{ instance: 'kb-team-pm', prefix: 'co/team-pm/sop/' }]);
+    expect(s({ file_path: 'co/team-pm/sop/daci-process-flow.md' })).toEqual(['kb-team-pm']);
   });
   it('merges by score', () => {
     const c = (key: string, score: number): Chunk => ({ id: key, score, text: '', item: { key } });
@@ -286,5 +298,102 @@ describe('a large instance (kb-mobile passed 2,500 items)', () => {
     const scoped = (await call(big(3003).env, 'list_documents', { scope: 'co/x/' })).result.content[0].text as string;
     expect(scoped.startsWith('2 documents under co/x/.')).toBe(true);
     expect(scoped).not.toContain('Incomplete');
+  });
+});
+
+describe('an item whose indexed copy is old, and a used-up search allowance', () => {
+  // Own instance names: the stale list of an instance is kept five minutes in the module.
+  const SITE = 'https://docs.example.org/';
+  const oldPage = `${SITE}docs/app/plans/`, okPage = `${SITE}docs/app/intro/`;
+  const WHY = 'page_limit_reached: ingestion token quota exceeded';
+  function env(opts: { quota?: boolean; ignoreStatus?: boolean } = {}) {
+    const lists: { instance: string; status?: string }[] = [];
+    const web = [
+      { id: 'w1', key: oldPage, status: 'outdated', error: WHY, metadata: { version: '1.0.0' } },
+      { id: 'w2', key: okPage, status: 'completed', metadata: { version: '1.0.0' } },
+    ];
+    const up = [
+      { id: 'u1', key: 'prj/demo2/src/guide/01-intro.md', status: 'completed', metadata: {} },
+      { id: 'u2', key: 'prj/demo2/src/guide/02-steps.md', status: 'error', error: 'embedding failed', metadata: {} },
+    ];
+    const AI_SEARCH = { get: (name: string) => ({
+      async search() {
+        if (opts.quota) throw new Error('monthly_query_quota_exceeded');
+        const src = name === 'kb-old-web' ? web : up;
+        return { chunks: src.map((it, i) => ({ id: it.id, score: 0.9 - i / 10, text: '### Heading\n\nbody', item: { key: it.key, metadata: it.metadata } })) };
+      },
+      items: {
+        async list(o: { status?: string; search?: string } = {}) {
+          lists.push({ instance: name, status: o.status });
+          const src = name === 'kb-old-web' ? web : up;
+          return { result: src.filter((it) => (opts.ignoreStatus || !o.status || it.status === o.status) && (!o.search || it.key.includes(o.search))) };
+        },
+        get: (id: string) => ({ download: async () => ({ body: new Response(`<article><h1>T</h1><p>text of ${id}</p></article>`).body! }) }),
+      },
+    }) };
+    return { env: { AI_SEARCH, INSTANCE: 'kb-old', WEB: `demo2=kb-old-web=${SITE}` } as unknown as Env, lists };
+  }
+  const text = async (e: Env, name: string, args: Record<string, unknown>) => { const r = await call(e, name, args); return { text: r.result.content[0].text as string, isError: r.result.isError as boolean }; };
+
+  it('words the warning by status, and gives a page its own address as the place to read', () => {
+    expect(staleNote(okPage, 'completed')).toBe('');
+    expect(staleNote(okPage, undefined)).toBe('');
+    expect(staleNote(oldPage, 'outdated', WHY)).toContain(`OUT OF DATE`);
+    expect(staleNote(oldPage, 'outdated', WHY)).toContain(`Read the current page at ${oldPage}`);
+    expect(staleNote(oldPage, 'outdated', WHY)).toContain(WHY);
+    expect(staleNote('co/a/01-x.md', 'error')).toContain('NOT INDEXED PROPERLY (no reason given)');
+    expect(staleNote('co/a/01-x.md', 'error')).toContain('Ask the knowledge admin');
+  });
+  it('get_section and get_document open an old page with the warning; a current page has none', async () => {
+    const { env: e } = env();
+    const old = await text(e, 'get_section', { id: oldPage });
+    expect(old.text).toContain('> OUT OF DATE');
+    expect(old.text).toContain(WHY);
+    expect(old.text.indexOf('OUT OF DATE')).toBeLessThan(old.text.indexOf('text of w1'));
+    expect((await text(e, 'get_document', { file_path: oldPage })).text).toContain('> OUT OF DATE');
+    expect((await text(e, 'get_section', { id: okPage })).text).not.toMatch(/OUT OF DATE|NOT INDEXED/);
+  });
+  it('get_document says which parts of an uploaded document failed to index', async () => {
+    const { env: e } = env();
+    const d = (await text(e, 'get_document', { file_path: 'prj/demo2/src/guide.md' })).text;
+    expect(d).toContain('> 1 of 2 part(s): NOT INDEXED PROPERLY (embedding failed)');
+    expect(d).toContain('Parts: prj/demo2/src/guide/02-steps.md');
+    expect((await text(e, 'get_section', { id: 'prj/demo2/src/guide/02-steps.md' })).text.startsWith('> NOT INDEXED PROPERLY')).toBe(true);
+    expect((await text(e, 'get_section', { id: 'prj/demo2/src/guide/01-intro.md' })).text).not.toContain('NOT INDEXED');
+  });
+  it('list_documents marks the rows and names the old documents above the list', async () => {
+    const { env: e } = env();
+    const t = (await text(e, 'list_documents', { scope: 'demo2' })).text;
+    expect(t).toContain('2 document(s) are OUT OF DATE in the index');
+    const rows = JSON.parse(t.slice(t.indexOf('[')));
+    expect(rows.find((r: any) => r.file_path === oldPage)).toMatchObject({ index: 'outdated', index_error: WHY });
+    expect(rows.find((r: any) => r.file_path === 'prj/demo2/src/guide.md')).toMatchObject({ index: 'error' });
+    expect(rows.find((r: any) => r.file_path === okPage)).not.toHaveProperty('index');
+  });
+  it('a search result from an old item carries the warning; asking twice lists the stale items once', async () => {
+    const { env: e, lists } = env({ ignoreStatus: true });   // a binding that ignores the status filter must not mark every item
+    const t = (await text(e, 'search_knowledge', { q: 'plans', scope: 'demo2' })).text;
+    const blocks = t.split('\n\n');
+    expect(blocks.find((b) => b.includes(`id ${oldPage}`))).toContain('OUT OF DATE');
+    expect(blocks.find((b) => b.includes(`id ${okPage}`))).not.toContain('OUT OF DATE');
+    expect(blocks.find((b) => b.includes('02-steps.md'))).toContain('NOT INDEXED PROPERLY');
+    const n = lists.filter((l) => l.status).length;
+    expect(n).toBe(4);   // two instances, two statuses
+    await text(e, 'search_knowledge', { q: 'plans again', scope: 'demo2' });
+    expect(lists.filter((l) => l.status).length).toBe(n);
+  });
+  it('a used-up search allowance says so, points at the tools that still work, and is an error', async () => {
+    expect(isQuotaError(new Error('monthly_query_quota_exceeded'))).toBe(true);
+    expect(isQuotaError('AiSearchError: 7069 monthly_query_quota_exceeded')).toBe(true);
+    expect(isQuotaError(new Error('instance x not found'))).toBe(false);
+    const { env: e } = env({ quota: true });
+    const r = await text(e, 'search_knowledge', { q: 'plans', scope: 'demo2' });
+    expect(r.isError).toBe(true);
+    expect(r.text).toBe(QUOTA_MESSAGE);
+    expect(r.text).toMatch(/list_documents.*get_document/s);
+    expect(r.text).toContain('not a sign-in problem');
+    // Reading does not use the search allowance.
+    expect((await text(e, 'get_section', { id: okPage })).isError).toBe(false);
+    expect((await text(e, 'list_documents', { scope: 'demo2' })).isError).toBe(false);
   });
 });
